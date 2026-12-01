@@ -356,8 +356,7 @@
             <div>
 
               @if (
-                venta.estado ===
-                'RESERVADA'
+                venta.estado === 'RESERVADA' && venta.expiraEn
               ) {
 
                 <span class="text-secondary">
@@ -392,7 +391,12 @@
                 'RESERVADA'
               ) {
 
-                @if (venta.estadoPago !== 'EN_REVISION') {
+                @if (
+                  venta.estadoPago !== 'PENDIENTE' &&
+                  venta.estadoPago !== 'EN_REVISION' &&
+                  venta.estadoPago !== 'DEVUELTO' &&
+                  venta.estadoPago !== 'APROBADO'
+                ) {
                   <button
                     type="button"
                     class="btn btn-primary"
@@ -401,7 +405,6 @@
                   >
                     Registrar efectivo y emitir boletos
                   </button>
-                }
 
 
                 <button
@@ -416,6 +419,11 @@
                 >
                   Cancelar reserva
                 </button>
+                } @else {
+                  <span class="text-secondary small align-self-center">
+                    Pago pendiente de verificacion o correccion
+                  </span>
+                }
 
               }
 
