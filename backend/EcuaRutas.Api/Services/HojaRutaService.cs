@@ -213,20 +213,45 @@ public class HojaRutaService : IHojaRutaService
                 d => d.BusId == dto.BusReemplazoId && d.TipoAsignacion == TiposAsignacion.Parada)
             ?? throw new ReglaNegocioException(400, "El bus de reemplazo debe estar en PARADA en esta hoja de ruta.");
 
+        // Un bus retirado en esta hoja no puede reutilizarse como reten en ella.
+        if (!string.IsNullOrWhiteSpace(reten.Observacion) &&
+            reten.Observacion.StartsWith("FUERA DE SERVICIO", StringComparison.OrdinalIgnoreCase))
+            throw new ReglaNegocioException(409,
+                "El bus esta fuera de servicio en esta hoja de ruta.");
+
         var reemplazoActivo = await _db.Buses.AsNoTracking()
-            .AnyAsync(b => b.Id == dto.BusReemplazoId && b.Estado == EstadosBus.Activo, ct);
+            .AnyAsync(b => b.Id == dto.BusReemplazoId &&
+                b.Estado == EstadosBus.Activo &&
+                b.CooperativaId == hoja.CooperativaId &&
+                b.GrupoBusId == hoja.GrupoBusId, ct);
         if (!reemplazoActivo)
-            throw new ReglaNegocioException(400, "El bus de reemplazo no está ACTIVO.");
+            throw new ReglaNegocioException(409,
+                "El bus de reten debe estar activo y pertenecer al mismo grupo y cooperativa.");
+
+        if (await ProteccionBoletosVendidos.EnDetalleAsync(_db, servicio.Id, ct))
+            throw new ReglaNegocioException(409,
+                "No se puede sustituir el bus porque el servicio tiene boletos vendidos.");
+
+        var reservadoEnOtroViaje = await _db.Viajes.AsNoTracking().AnyAsync(v =>
+            v.BusId == dto.BusReemplazoId &&
+            (v.Estado == EstadosViaje.Abierto || v.Estado == EstadosViaje.EnCurso), ct);
+        if (reservadoEnOtroViaje)
+            throw new ReglaNegocioException(409,
+                "El bus de reten ya esta realizando otro viaje.");
 
         if (await _db.Viajes.AnyAsync(v => v.HojaRutaDetalleId == servicio.Id, ct))
             throw new ReglaNegocioException(409,
                 "El detalle ya tiene un viaje generado; la sustitución debe hacerse desde el módulo de viajes.");
 
+        var observacion = dto.Observacion?.Trim();
+        if (string.IsNullOrWhiteSpace(observacion))
+            throw new ReglaNegocioException(400, "Debes indicar el motivo de la sustitucion.");
+
         var busOriginal = servicio.BusId;
         servicio.BusId = reten.BusId;
         reten.BusId = busOriginal;
-        servicio.Observacion = $"Sustituido bus {busOriginal} por {servicio.BusId}: {dto.Observacion}";
-        reten.Observacion = $"Retirado del servicio (reemplazado por bus {servicio.BusId}): {dto.Observacion}";
+        servicio.Observacion = $"Sustituido bus {busOriginal} por {servicio.BusId}: {observacion}";
+        reten.Observacion = $"FUERA DE SERVICIO EN ESTA HOJA ({hoja.Fecha}) - Bus {busOriginal}: {observacion}";
 
         await GuardarCambiosAsync(ct);
         return MapearADto(hoja);
