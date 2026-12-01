@@ -24,6 +24,7 @@ builder.Services.AddScoped<IRutaService, RutaService>();
 builder.Services.AddScoped<IRutaParadaService, RutaParadaService>();
 builder.Services.AddScoped<IResolucionAntService, ResolucionAntService>();
 builder.Services.AddScoped<IFrecuenciaService, FrecuenciaService>();
+builder.Services.AddScoped<PublicidadService>();
 builder.Services.AddScoped<ITarifaFrecuenciaService, TarifaFrecuenciaService>();
 
 // --- SERVICIOS DE USUARIOS Y COOPERATIVAS ---

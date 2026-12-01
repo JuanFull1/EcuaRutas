@@ -18,4 +18,12 @@ public class ActualizarCooperativaAdminRequest
         ErrorMessage = "El RUC no puede superar los 20 caracteres."
     )]
     public string? Ruc { get; set; }
+
+    // Frecuencias que la cooperativa puede destacar. Omitir para no cambiarlo.
+    [Range(
+        0,
+        1000,
+        ErrorMessage = "Los cupos publicitarios deben estar entre 0 y 1000."
+    )]
+    public int? CuposPublicidad { get; set; }
 }

@@ -19,6 +19,8 @@ public partial class Frecuencia
 
     public bool Activa { get; set; }
 
+    public bool Destacada { get; set; }
+
     public virtual Cooperativa Cooperativa { get; set; } = null!;
 
     public virtual ICollection<HojaRutaDetalle> HojaRutaDetalles { get; set; } = new List<HojaRutaDetalle>();

@@ -219,6 +219,9 @@ public partial class EcuaRutasDbContext : DbContext
             entity.Property(e => e.Activa)
                 .HasDefaultValue(true)
                 .HasColumnName("activa");
+            entity.Property(e => e.CuposPublicidad)
+                .HasDefaultValue((short)0)
+                .HasColumnName("cupos_publicidad");
             entity.Property(e => e.ColorPrimario)
                 .HasMaxLength(20)
                 .HasColumnName("color_primario");
@@ -309,6 +312,9 @@ public partial class EcuaRutasDbContext : DbContext
             entity.Property(e => e.Activa)
                 .HasDefaultValue(true)
                 .HasColumnName("activa");
+            entity.Property(e => e.Destacada)
+                .HasDefaultValue(false)
+                .HasColumnName("destacada");
             entity.Property(e => e.Codigo)
                 .HasMaxLength(50)
                 .HasColumnName("codigo");
