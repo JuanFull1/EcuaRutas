@@ -69,6 +69,12 @@ export class HistorialCompras
   pagoActual:
     PagoCliente | null = null;
 
+  pagosHistorial: PagoCliente[] = [];
+
+  get intentosAnteriores(): PagoCliente[] {
+    return this.pagosHistorial.filter(p => p.id !== this.pagoActual?.id);
+  }
+
   metodoPago:
     'TRANSFERENCIA' | 'DEPOSITO' =
       'TRANSFERENCIA';
@@ -93,13 +99,15 @@ export class HistorialCompras
   comprobanteClientePdf: SafeResourceUrl | null = null;
   comprobanteClienteEsPdf = false;
   comprobanteClienteTipo = '';
+  comprobanteClientePagoId: number | null = null;
   cargandoComprobanteCliente = false;
   errorComprobanteCliente = '';
 
-  verComprobanteEnviado(): void {
-    if (!this.pagoActual?.comprobanteDisponible || this.cargandoComprobanteCliente) return;
+  verComprobanteEnviado(pago?: PagoCliente): void {
+    const seleccionado = pago ?? this.pagoActual;
+    if (!seleccionado?.comprobanteDisponible || this.cargandoComprobanteCliente) return;
     this.cerrarVistaComprobanteCliente();
-    const idPago = this.pagoActual.id;
+    const idPago = seleccionado.id;
     const solicitud = this.solicitudComprobanteCliente;
     this.cargandoComprobanteCliente = true;
 
@@ -114,6 +122,7 @@ export class HistorialCompras
           return;
         }
         this.comprobanteClienteUrl = URL.createObjectURL(archivo);
+        this.comprobanteClientePagoId = idPago;
         this.comprobanteClienteTipo = tipo;
         this.comprobanteClienteEsPdf = tipo === 'application/pdf';
         this.comprobanteClientePdf = this.comprobanteClienteEsPdf
@@ -132,12 +141,12 @@ export class HistorialCompras
   }
 
   descargarComprobanteEnviado(): void {
-    if (!this.comprobanteClienteUrl || !this.pagoActual) return;
+    if (!this.comprobanteClienteUrl || !this.comprobanteClientePagoId) return;
     const extension = this.comprobanteClienteEsPdf ? 'pdf' :
       this.comprobanteClienteTipo === 'image/png' ? 'png' : 'jpg';
     const enlace = document.createElement('a');
     enlace.href = this.comprobanteClienteUrl;
-    enlace.download = `comprobante-pago-${this.pagoActual.id}.${extension}`;
+    enlace.download = `comprobante-pago-${this.comprobanteClientePagoId}.${extension}`;
     document.body.appendChild(enlace);
     enlace.click();
     enlace.remove();
@@ -147,6 +156,7 @@ export class HistorialCompras
     ++this.solicitudComprobanteCliente;
     if (this.comprobanteClienteUrl) URL.revokeObjectURL(this.comprobanteClienteUrl);
     this.comprobanteClienteUrl = null;
+    this.comprobanteClientePagoId = null;
     this.comprobanteClientePdf = null;
     this.comprobanteClienteEsPdf = false;
     this.comprobanteClienteTipo = '';
@@ -234,6 +244,7 @@ export class HistorialCompras
 
     this.pagoActual =
       null;
+    this.pagosHistorial = [];
 
     this.metodoPago =
       'TRANSFERENCIA';
@@ -270,6 +281,7 @@ export class HistorialCompras
 
     this.pagoActual =
       null;
+    this.pagosHistorial = [];
 
     this.archivoComprobante =
       null;
@@ -306,6 +318,8 @@ export class HistorialCompras
 
         next: pagos => {
 
+          this.pagosHistorial = pagos;
+
           // La venta puede tener varios intentos de pago.
           // Mostrar siempre el registro mas reciente.
           this.pagoActual = pagos.length > 0
@@ -334,6 +348,7 @@ export class HistorialCompras
 
         error: error => {
 
+          this.pagosHistorial = [];
           this.errorPago =
             error?.error?.mensaje ??
             'No se pudo consultar el estado del pago.';
@@ -530,6 +545,8 @@ export class HistorialCompras
 
       this.pagoActual =
         respuesta.pago;
+      this.pagosHistorial = [respuesta.pago,
+        ...this.pagosHistorial.filter(p => p.id !== respuesta.pago.id)];
 
       this.mensajePago =
         'Comprobante enviado correctamente. Ahora está pendiente de revisión por la cooperativa.';
@@ -653,6 +670,10 @@ export class HistorialCompras
     );
   }
 
+
+  get pagoDevuelto(): boolean {
+    return this.pagoActual?.estado === 'DEVUELTO';
+  }
 
   get pagoRechazado():
     boolean {

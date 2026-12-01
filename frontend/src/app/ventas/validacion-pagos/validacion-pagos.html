@@ -123,6 +123,7 @@
           >
             Rechazado
           </option>
+          <option value="DEVUELTO">Devuelto para correccion</option>
 
           <option
             value="PENDIENTE"
@@ -289,8 +290,7 @@
                 'RECHAZADO'
               "
               [class.text-bg-warning]="
-                pago.estado ===
-                'PENDIENTE'
+                pago.estado === 'PENDIENTE' || pago.estado === 'DEVUELTO'
               "
             >
               {{ pago.estado }}
@@ -475,6 +475,16 @@
 
                 <button
                   type="button"
+                  class="btn btn-outline-warning"
+                  [disabled]="procesandoId !== null"
+                  (click)="abrirDevolver(pago)"
+                >
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>
+                  Devolver para correccion
+                </button>
+
+                <button
+                  type="button"
                   class="btn btn-outline-danger"
                   [disabled]="
                     procesandoId !== null
@@ -632,9 +642,12 @@
             class="bi bi-exclamation-triangle me-2"
           ></i>
 
-          El cliente será notificado
-          y podrá realizar otro intento
-          de pago.
+          @if (accion === 'DEVOLVER') {
+            El cliente podrá subir un comprobante corregido desde Mis compras,
+            sin crear otra reserva. El intento anterior quedará en el historial.
+          } @else {
+            El cliente será notificado y podrá realizar otro intento de pago.
+          }
 
         </div>
 
@@ -650,7 +663,9 @@
           {{
             accion === 'RECHAZAR'
               ? 'Motivo del rechazo'
-              : 'Observación (opcional)'
+              : accion === 'DEVOLVER'
+                ? 'Correccion solicitada'
+                : 'Observación (opcional)'
           }}
 
         </label>
@@ -663,7 +678,9 @@
           [placeholder]="
             accion === 'RECHAZAR'
               ? 'Ej.: El valor no coincide o el comprobante no es legible.'
-              : 'Observación de la validación.'
+              : accion === 'DEVOLVER'
+                ? 'Ej.: Envia una imagen mas clara de la transferencia.'
+                : 'Observación de la validación.'
           "
         ></textarea>
 
@@ -706,6 +723,7 @@
           [class.btn-danger]="
             accion === 'RECHAZAR'
           "
+          [class.btn-warning]="accion === 'DEVOLVER'"
           [disabled]="
             procesandoId !== null
           "
@@ -729,7 +747,9 @@
             {{
               accion === 'APROBAR'
                 ? 'Confirmar aprobación'
-                : 'Confirmar rechazo'
+                : accion === 'DEVOLVER'
+                  ? 'Devolver para corrección'
+                  : 'Confirmar rechazo'
             }}
 
           }

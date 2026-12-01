@@ -148,6 +148,7 @@ export class ValidacionPagos
   accion:
     'APROBAR' |
     'RECHAZAR' |
+    'DEVOLVER' |
     null =
       null;
 
@@ -506,6 +507,13 @@ export class ValidacionPagos
   }
 
 
+  abrirDevolver(pago: PagoRevision): void {
+    this.pagoSeleccionado = pago;
+    this.accion = 'DEVOLVER';
+    this.observacion = '';
+    this.errorModal = '';
+  }
+
   abrirRechazar(
     pago: PagoRevision
   ): void {
@@ -557,13 +565,12 @@ export class ValidacionPagos
     }
 
     if (
-      this.accion ===
-        'RECHAZAR' &&
+      (this.accion === 'RECHAZAR' || this.accion === 'DEVOLVER') &&
       !this.observacion.trim()
     ) {
 
       this.errorModal =
-        'Debes escribir el motivo del rechazo.';
+        'Debes indicar el motivo o la corrección solicitada.';
 
       return;
     }
@@ -576,10 +583,11 @@ export class ValidacionPagos
       '';
 
     const endpoint =
-      this.accion ===
-        'APROBAR'
+      this.accion === 'APROBAR'
         ? 'aprobar'
-        : 'rechazar';
+        : this.accion === 'DEVOLVER'
+          ? 'devolver'
+          : 'rechazar';
 
     const pagoId =
       this.pagoSeleccionado
@@ -603,7 +611,9 @@ export class ValidacionPagos
 
         const mensajeResultado = fueAprobado
           ? 'Pago aprobado. Los boletos fueron emitidos correctamente.'
-          : 'Pago rechazado y cliente notificado.';
+          : this.accion === 'DEVOLVER'
+            ? 'Comprobante devuelto para correccion. Cliente notificado.'
+            : 'Pago rechazado y cliente notificado.';
 
         this.procesandoId =
           null;
@@ -641,9 +651,10 @@ export class ValidacionPagos
   get tituloModal():
     string {
 
-    return this.accion ===
-      'APROBAR'
-        ? 'Aprobar comprobante'
+    return this.accion === 'APROBAR'
+      ? 'Aprobar comprobante'
+      : this.accion === 'DEVOLVER'
+        ? 'Devolver comprobante para correccion'
         : 'Rechazar comprobante';
   }
 }
