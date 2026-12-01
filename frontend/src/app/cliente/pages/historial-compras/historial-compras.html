@@ -1,40 +1,56 @@
-
 <div class="container-fluid px-0">
 
-  <!-- ENCABEZADO -->
-  <section class="bg-white border rounded-4 p-4 mb-4">
+  <section
+    class="bg-white border rounded-4 p-4 mb-4"
+  >
 
-    <span class="badge text-bg-info mb-3">
+    <span
+      class="badge text-bg-info mb-3"
+    >
       Cliente
     </span>
 
     <h1 class="h3 fw-bold">
-      <i class="bi bi-clock-history text-primary me-2"></i>
+
+      <i
+        class="bi bi-clock-history text-primary me-2"
+      ></i>
+
       Historial de compras
+
     </h1>
 
     <p class="text-secondary mb-0">
-      Consulta tus compras anteriores y revisa
-      el estado de tus reservas.
+      Consulta tus compras, revisa tus reservas
+      y envía el comprobante de pago.
     </p>
 
   </section>
 
-  <!-- TARJETAS DE RESUMEN -->
+
   <div class="row g-3 mb-4">
 
-    <div class="col-12 col-sm-6 col-xl-4">
+    <div
+      class="col-12 col-sm-6 col-xl-4"
+    >
 
-      <div class="card border-0 shadow-sm h-100">
+      <div
+        class="card border-0 shadow-sm h-100"
+      >
+
         <div class="card-body">
 
           <span class="text-secondary">
             Total de compras
           </span>
 
-          <i class="bi bi-bag-check fs-4 text-primary float-end"></i>
+          <i
+            class="bi bi-bag-check fs-4 text-primary float-end"
+          ></i>
 
-          <h2 class="fw-bold mt-3 mb-1">
+          <h2
+            class="fw-bold mt-3 mb-1"
+          >
             {{ totalCompras }}
           </h2>
 
@@ -43,22 +59,33 @@
           </small>
 
         </div>
+
       </div>
 
     </div>
 
-    <div class="col-12 col-sm-6 col-xl-4">
 
-      <div class="card border-0 shadow-sm h-100">
+    <div
+      class="col-12 col-sm-6 col-xl-4"
+    >
+
+      <div
+        class="card border-0 shadow-sm h-100"
+      >
+
         <div class="card-body">
 
           <span class="text-secondary">
             Compras confirmadas
           </span>
 
-          <i class="bi bi-check-circle fs-4 text-success float-end"></i>
+          <i
+            class="bi bi-check-circle fs-4 text-success float-end"
+          ></i>
 
-          <h2 class="fw-bold mt-3 mb-1">
+          <h2
+            class="fw-bold mt-3 mb-1"
+          >
             {{ comprasConfirmadas }}
           </h2>
 
@@ -67,22 +94,33 @@
           </small>
 
         </div>
+
       </div>
 
     </div>
 
-    <div class="col-12 col-sm-6 col-xl-4">
 
-      <div class="card border-0 shadow-sm h-100">
+    <div
+      class="col-12 col-sm-6 col-xl-4"
+    >
+
+      <div
+        class="card border-0 shadow-sm h-100"
+      >
+
         <div class="card-body">
 
           <span class="text-secondary">
             Importe confirmado
           </span>
 
-          <i class="bi bi-cash-stack fs-4 text-primary float-end"></i>
+          <i
+            class="bi bi-cash-stack fs-4 text-primary float-end"
+          ></i>
 
-          <h2 class="fw-bold mt-3 mb-1">
+          <h2
+            class="fw-bold mt-3 mb-1"
+          >
             ${{ totalGastado | number:'1.2-2' }}
           </h2>
 
@@ -91,38 +129,54 @@
           </small>
 
         </div>
+
       </div>
 
     </div>
 
   </div>
 
-  <!-- LISTADO DE COMPRAS -->
-  <div class="card border-0 shadow-sm">
+
+  <div
+    class="card border-0 shadow-sm"
+  >
 
     <div class="card-body">
 
-      <!-- ENCABEZADO Y FILTROS -->
       <div
-        class="d-flex flex-wrap justify-content-between
-               align-items-center gap-3 mb-4">
+        class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"
+      >
 
         <div>
-          <h5 class="fw-semibold mb-1">
-            <i class="bi bi-receipt text-primary me-2"></i>
+
+          <h5
+            class="fw-semibold mb-1"
+          >
+            <i
+              class="bi bi-receipt text-primary me-2"
+            ></i>
+
             Mis compras
           </h5>
 
-          <p class="text-secondary small mb-0">
-            Revisa el detalle de tus compras registradas.
+          <p
+            class="text-secondary small mb-0"
+          >
+            Revisa tus compras y completa
+            los pagos pendientes.
           </p>
+
         </div>
 
-        <div class="d-flex align-items-center gap-2">
+
+        <div
+          class="d-flex align-items-center gap-2"
+        >
 
           <label
             for="filtroEstado"
-            class="form-label mb-0 text-secondary small">
+            class="form-label mb-0 text-secondary small"
+          >
             Estado
           </label>
 
@@ -130,20 +184,32 @@
             id="filtroEstado"
             class="form-select form-select-sm"
             [value]="filtroEstado"
-            (change)="filtroEstado = $any($event.target).value;
-                      aplicarFiltros()">
+            (change)="
+              filtroEstado =
+                $any($event.target).value;
+              aplicarFiltros()
+            "
+          >
 
             <option value="TODOS">
               Todos
             </option>
 
-            @for (estado of estadosDisponibles; track estado) {
-              <option [value]="estado">
+            @for (
+              estado of estadosDisponibles;
+              track estado
+            ) {
+
+              <option
+                [value]="estado"
+              >
                 {{ estado }}
               </option>
+
             }
 
           </select>
+
 
           <button
             type="button"
@@ -151,92 +217,105 @@
             (click)="cargarHistorial()"
             [disabled]="cargando"
             title="Actualizar historial"
-            aria-label="Actualizar historial">
-
-            <i class="bi bi-arrow-clockwise"></i>
-
+          >
+            <i
+              class="bi bi-arrow-clockwise"
+            ></i>
           </button>
 
         </div>
 
       </div>
 
-      <!-- CARGANDO -->
+
       @if (cargando) {
 
-        <div class="text-center py-5">
+        <div
+          class="text-center py-5"
+        >
 
           <div
             class="spinner-border text-primary"
-            role="status">
-            <span class="visually-hidden">
-              Cargando...
-            </span>
-          </div>
+            role="status"
+          ></div>
 
-          <p class="text-secondary mt-3 mb-0">
-            Cargando historial de compras...
+          <p
+            class="text-secondary mt-3 mb-0"
+          >
+            Cargando historial...
           </p>
 
         </div>
 
-      }
+      } @else if (error) {
 
-      <!-- ERROR -->
-      @else if (error) {
+        <div
+          class="alert alert-danger mb-0"
+        >
 
-        <div class="alert alert-danger mb-0">
-
-          <i class="bi bi-exclamation-triangle me-2"></i>
+          <i
+            class="bi bi-exclamation-triangle me-2"
+          ></i>
 
           {{ error }}
 
           <button
             type="button"
             class="btn btn-sm btn-outline-danger ms-2"
-            (click)="cargarHistorial()">
+            (click)="cargarHistorial()"
+          >
             Reintentar
           </button>
 
         </div>
 
-      }
+      } @else if (
+        comprasFiltradas.length === 0
+      ) {
 
-      <!-- SIN RESULTADOS -->
-      @else if (comprasFiltradas.length === 0) {
+        <div
+          class="estado-vacio text-center py-5"
+        >
 
-        <div class="estado-vacio text-center py-5">
+          <i
+            class="bi bi-receipt fs-1 text-secondary"
+          ></i>
 
-          <i class="bi bi-receipt fs-1 text-secondary"></i>
-
-          <h5 class="fw-semibold mt-3">
+          <h5
+            class="fw-semibold mt-3"
+          >
             No se encontraron compras
           </h5>
 
-          <p class="text-secondary mb-0">
-            Tus compras aparecerán aquí cuando
-            estén registradas en el sistema.
+          <p
+            class="text-secondary mb-0"
+          >
+            Tus compras aparecerán aquí.
           </p>
 
         </div>
 
-      }
-
-      <!-- TABLA DE COMPRAS -->
-      @else {
+      } @else {
 
         <div class="table-responsive">
 
-          <table class="table table-hover align-middle">
+          <table
+            class="table table-hover align-middle"
+          >
 
             <thead class="table-light">
 
               <tr>
-                <th scope="col">Código</th>
-                <th scope="col">Fecha</th>
-                <th scope="col">Canal</th>
-                <th scope="col">Estado</th>
-                <th scope="col" class="text-end">Total</th>
+                <th>Código</th>
+                <th>Fecha</th>
+                <th>Canal</th>
+                <th>Estado</th>
+                <th class="text-end">
+                  Total
+                </th>
+                <th class="text-end">
+                  Acciones
+                </th>
               </tr>
 
             </thead>
@@ -251,45 +330,85 @@
                 <tr>
 
                   <td>
-                    <span class="fw-semibold">
+
+                    <span
+                      class="fw-semibold"
+                    >
                       {{ compra.codigo }}
                     </span>
+
                   </td>
 
-                  <td>
-                    <i class="bi bi-calendar3 text-secondary me-1"></i>
-                    {{ compra.creadoEn | date:'dd/MM/yyyy HH:mm' }}
-                  </td>
 
                   <td>
-                    <span class="text-secondary">
+
+                    <i
+                      class="bi bi-calendar3 text-secondary me-1"
+                    ></i>
+
+                    {{
+                      compra.creadoEn
+                        | date:'dd/MM/yyyy HH:mm'
+                    }}
+
+                  </td>
+
+
+                  <td>
+
+                    <span
+                      class="text-secondary"
+                    >
                       {{ compra.canal }}
                     </span>
+
                   </td>
+
 
                   <td>
 
                     @if (
-                      compra.estado === 'CONFIRMADA' ||
-                      compra.estado === 'PAGADA'
+                      compra.estado ===
+                        'CONFIRMADA' ||
+                      compra.estado ===
+                        'PAGADA'
                     ) {
 
-                      <span class="badge text-bg-success">
+                      <span
+                        class="badge text-bg-success"
+                      >
                         {{ compra.estado }}
                       </span>
 
                     } @else if (
-                      compra.estado === 'CANCELADA' ||
-                      compra.estado === 'EXPIRADA'
+                      compra.estado ===
+                        'CANCELADA' ||
+                      compra.estado ===
+                        'EXPIRADA'
                     ) {
 
-                      <span class="badge text-bg-danger">
+                      <span
+                        class="badge text-bg-danger"
+                      >
                         {{ compra.estado }}
+                      </span>
+
+                    } @else if (
+                      compra.estado ===
+                      'PENDIENTE_PAGO'
+                    ) {
+
+                      <span
+                        class="badge text-bg-info"
+                      >
+                        PAGO EN REVISIÓN
                       </span>
 
                     } @else {
 
-                      <span class="badge text-bg-warning">
+                      <span
+                        class="badge text-bg-warning"
+                      >
                         {{ compra.estado }}
                       </span>
 
@@ -297,8 +416,61 @@
 
                   </td>
 
-                  <td class="text-end fw-semibold">
-                    ${{ compra.total | number:'1.2-2' }}
+
+                  <td
+                    class="text-end fw-semibold"
+                  >
+
+                    ${{
+                      compra.total
+                        | number:'1.2-2'
+                    }}
+
+                  </td>
+
+
+                  <td class="text-end">
+
+                    @if (
+                      puedePagar(compra)
+                    ) {
+
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        (click)="abrirPago(compra)"
+                      >
+
+                        <i
+                          class="bi bi-credit-card me-1"
+                        ></i>
+
+                        Pagar / comprobante
+
+                      </button>
+
+                    } @else if (
+                      compra.estado === 'PAGADA' ||
+                      compra.estado === 'CONFIRMADA'
+                    ) {
+                      <button
+                        type="button"
+                        class="btn btn-outline-success btn-sm"
+                        (click)="abrirPago(compra)"
+                      >
+                        <i class="bi bi-check-circle me-1"></i>
+                        Consultar pago aprobado
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm"
+                        (click)="abrirPago(compra)">
+                        <i class="bi bi-eye me-1"></i>
+                        Ver detalle
+                      </button>
+                    }
+
                   </td>
 
                 </tr>
@@ -311,13 +483,19 @@
 
         </div>
 
-        <!-- PIE DE LA TABLA -->
-        <div class="d-flex justify-content-between
-                    align-items-center border-top pt-3 mt-3">
 
-          <small class="text-secondary">
-            Mostrando {{ comprasFiltradas.length }}
-            de {{ totalCompras }} compras
+        <div
+          class="d-flex justify-content-between align-items-center border-top pt-3 mt-3"
+        >
+
+          <small
+            class="text-secondary"
+          >
+            Mostrando
+            {{ comprasFiltradas.length }}
+            de
+            {{ totalCompras }}
+            compras
           </small>
 
         </div>
@@ -329,3 +507,415 @@
   </div>
 
 </div>
+
+
+@if (
+  modalPagoAbierto &&
+  compraSeleccionada
+) {
+
+  <div
+    class="modal-pago-fondo"
+  >
+
+    <section
+      class="modal-pago"
+      role="dialog"
+      aria-modal="true"
+    >
+
+      <header
+        class="modal-pago-header"
+      >
+
+        <div>
+
+          <span
+            class="badge text-bg-primary mb-2"
+          >
+            Pago de reserva
+          </span>
+
+          <h2
+            class="h4 mb-1"
+          >
+            {{ compraSeleccionada.codigo }}
+          </h2>
+
+          <p
+            class="text-secondary mb-0"
+          >
+            Total:
+            <strong>
+              ${{
+                compraSeleccionada.total
+                  | number:'1.2-2'
+              }}
+            </strong>
+          </p>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Cerrar"
+          [disabled]="procesandoPago"
+          (click)="cerrarPago()"
+        ></button>
+
+      </header>
+
+
+      @if (cargandoPago) {
+
+        <div
+          class="text-center py-5"
+        >
+
+          <span
+            class="spinner-border text-primary"
+          ></span>
+
+          <p
+            class="text-secondary mt-3 mb-0"
+          >
+            Consultando pago...
+          </p>
+
+        </div>
+
+      } @else {
+
+        @if (errorPago) {
+
+          <div
+            class="alert alert-danger"
+          >
+            <i
+              class="bi bi-exclamation-triangle me-2"
+            ></i>
+
+            {{ errorPago }}
+          </div>
+
+        }
+
+
+        @if (mensajePago) {
+
+          <div
+            class="alert alert-success"
+          >
+            <i
+              class="bi bi-check-circle me-2"
+            ></i>
+
+            {{ mensajePago }}
+          </div>
+
+        }
+
+
+        @if (pagoActual) {
+          <div class="d-flex flex-wrap justify-content-between gap-2 border rounded-3 px-3 py-2 mb-3">
+            <span><strong>Estado del pago:</strong> {{ pagoActual.estado }}</span>
+            <span><strong>Metodo:</strong> {{ pagoActual.metodo }}</span>
+          </div>
+        }
+
+        @if (pagoActual?.comprobanteDisponible) {
+          <section class="border rounded-3 p-3 mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div>
+                <strong>Tu comprobante enviado</strong>
+                <p class="text-secondary small mb-0">Disponible incluso despues de aprobarse el pago.</p>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-sm btn-outline-primary"
+                  [disabled]="cargandoComprobanteCliente"
+                  (click)="verComprobanteEnviado()">
+                  <i class="bi bi-eye me-1"></i>Ver comprobante
+                </button>
+                @if (comprobanteClienteUrl) {
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                    (click)="descargarComprobanteEnviado()">
+                    <i class="bi bi-download me-1"></i>Descargar
+                  </button>
+                }
+              </div>
+            </div>
+            @if (cargandoComprobanteCliente) {
+              <div class="text-center py-3"><span class="spinner-border spinner-border-sm"></span></div>
+            }
+            @if (errorComprobanteCliente) {
+              <div class="alert alert-danger mt-3 mb-0">{{ errorComprobanteCliente }}</div>
+            }
+            @if (comprobanteClienteUrl) {
+              <div class="ecua-cliente-preview mt-3">
+                @if (comprobanteClienteEsPdf && comprobanteClientePdf) {
+                  <iframe title="Mi comprobante PDF" [src]="comprobanteClientePdf"></iframe>
+                } @else {
+                  <img alt="Mi comprobante enviado" [src]="comprobanteClienteUrl">
+                }
+              </div>
+              <button type="button" class="btn btn-link btn-sm mt-2 px-0"
+                (click)="cerrarVistaComprobanteCliente()">Ocultar comprobante</button>
+            }
+          </section>
+        }
+
+
+        @if (pagoEnRevision) {
+
+          <div
+            class="estado-pago estado-revision"
+          >
+
+            <i
+              class="bi bi-hourglass-split"
+            ></i>
+
+            <div>
+
+              <strong>
+                Comprobante en revisión
+              </strong>
+
+              <p class="mb-0">
+                La cooperativa debe revisar
+                tu transferencia o depósito.
+                Tu asiento permanece reservado.
+              </p>
+
+            </div>
+
+          </div>
+
+        } @else if (pagoAprobado) {
+
+          <div
+            class="estado-pago estado-aprobado"
+          >
+
+            <i
+              class="bi bi-check-circle-fill"
+            ></i>
+
+            <div>
+
+              <strong>
+                Pago aprobado
+              </strong>
+
+              <p class="mb-0">
+                Tu boleto ya debe estar
+                disponible en Mis boletos.
+              </p>
+              @if (pagoActual?.observacion) {
+                <p class="small mt-2 mb-0">
+                  <strong>Observación:</strong> {{ pagoActual?.observacion }}
+                </p>
+              }
+
+            </div>
+
+          </div>
+
+        } @else if (
+          compraSeleccionada.estado === 'PAGADA' ||
+          compraSeleccionada.estado === 'CONFIRMADA'
+        ) {
+          <div class="alert alert-info">
+            Esta compra está confirmada. Si no aparecen detalles del pago,
+            vuelve a consultar tu historial.
+          </div>
+        } @else if (!puedePagar(compraSeleccionada)) {
+          <div class="alert alert-secondary mb-0">
+            @if (pagoActual) {
+              Pago {{ pagoActual.estado }}.
+              No hay un comprobante pendiente de cargar para esta compra.
+            } @else {
+              Esta compra no tiene un comprobante registrado.
+            }
+          </div>
+        } @else {
+
+          @if (pagoRechazado) {
+
+            <div
+              class="alert alert-warning"
+            >
+
+              <strong>
+                Comprobante rechazado
+              </strong>
+
+              <p class="mb-1 mt-2">
+                {{
+                  pagoActual?.observacion
+                    || 'El comprobante fue rechazado.'
+                }}
+              </p>
+
+              <small>
+                Puedes registrar un nuevo
+                pago y volver a enviar el
+                comprobante.
+              </small>
+
+            </div>
+
+          }
+
+
+          <div class="mb-3">
+
+            <label
+              class="form-label fw-semibold"
+            >
+              Método de pago
+            </label>
+
+            <select
+              class="form-select"
+              [(ngModel)]="metodoPago"
+              [disabled]="
+                pagoActual?.estado ===
+                'PENDIENTE'
+              "
+            >
+
+              <option
+                value="TRANSFERENCIA"
+              >
+                Transferencia bancaria
+              </option>
+
+              <option
+                value="DEPOSITO"
+              >
+                Depósito bancario
+              </option>
+
+            </select>
+
+            @if (
+              pagoActual?.estado ===
+              'PENDIENTE'
+            ) {
+
+              <small
+                class="text-secondary d-block mt-1"
+              >
+                El método ya fue registrado.
+                Solo falta subir el comprobante.
+              </small>
+
+            }
+
+          </div>
+
+
+          <div class="mb-3">
+
+            <label
+              class="form-label fw-semibold"
+            >
+              Foto o PDF del comprobante
+            </label>
+
+            <input
+              type="file"
+              class="form-control"
+              accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+              [disabled]="procesandoPago"
+              (change)="seleccionarArchivo($event)"
+            >
+
+            <div
+              class="form-text"
+            >
+              Formatos permitidos:
+              JPG, JPEG, PNG y PDF.
+              Máximo 5 MB.
+            </div>
+
+          </div>
+
+
+          @if (nombreArchivo) {
+
+            <div
+              class="archivo-seleccionado"
+            >
+
+              <i
+                class="bi bi-file-earmark-check"
+              ></i>
+
+              <span>
+                {{ nombreArchivo }}
+              </span>
+
+            </div>
+
+          }
+
+
+          <div
+            class="d-flex justify-content-end gap-2 mt-4"
+          >
+
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="procesandoPago"
+              (click)="cerrarPago()"
+            >
+              Cancelar
+            </button>
+
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="
+                procesandoPago ||
+                !archivoComprobante
+              "
+              (click)="enviarComprobante()"
+            >
+
+              @if (procesandoPago) {
+
+                <span
+                  class="spinner-border spinner-border-sm me-2"
+                ></span>
+
+                Enviando...
+
+              } @else {
+
+                <i
+                  class="bi bi-cloud-arrow-up me-1"
+                ></i>
+
+                Enviar comprobante
+
+              }
+
+            </button>
+
+          </div>
+
+        }
+
+      }
+
+    </section>
+
+  </div>
+
+}
