@@ -1,30 +1,37 @@
-
 using EcuaRutas.Api.Data;
 using EcuaRutas.Api.DTOs.Pagos;
 using EcuaRutas.Api.Models;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 
 namespace EcuaRutas.Api.Services;
 
 public class PagosService
 {
-
     private readonly EcuaRutasDbContext _context;
-    private readonly ComprobantesStorageService _comprobantesStorage;
+
+    private readonly ComprobantesStorageService
+        _comprobantesStorage;
+
+    private readonly BoletosService
+        _boletosService;
 
     public PagosService(
         EcuaRutasDbContext context,
-        ComprobantesStorageService comprobantesStorage)
+        ComprobantesStorageService comprobantesStorage,
+        BoletosService boletosService)
     {
         _context = context;
-        _comprobantesStorage = comprobantesStorage;
+        _comprobantesStorage =
+            comprobantesStorage;
+        _boletosService =
+            boletosService;
     }
 
-
-    public async Task<Pago> RegistrarPagoAsync(
-        RegistrarPagoDto dto,
-        long usuarioId)
+    public async Task<Pago>
+        RegistrarPagoAsync(
+            RegistrarPagoDto dto,
+            long usuarioId)
     {
         if (dto.VentaId <= 0)
         {
@@ -32,16 +39,24 @@ public class PagosService
                 "El identificador de venta no es válido.");
         }
 
-        if (string.IsNullOrWhiteSpace(dto.Metodo) ||
-            (dto.Metodo != "TRANSFERENCIA" &&
-             dto.Metodo != "DEPOSITO"))
+        var metodo =
+            dto.Metodo?
+                .Trim()
+                .ToUpperInvariant();
+
+        if (metodo != "TRANSFERENCIA" &&
+            metodo != "DEPOSITO")
         {
             throw new ArgumentException(
                 "El método debe ser TRANSFERENCIA o DEPOSITO.");
         }
 
-        var venta = await _context.Ventas
-            .FirstOrDefaultAsync(v => v.Id == dto.VentaId);
+        var venta =
+            await _context.Ventas
+                .FirstOrDefaultAsync(
+                    v =>
+                        v.Id ==
+                        dto.VentaId);
 
         if (venta == null)
         {
@@ -49,21 +64,24 @@ public class PagosService
                 "La venta no existe.");
         }
 
-        if (venta.UsuarioClienteId != usuarioId)
+        if (venta.UsuarioClienteId !=
+            usuarioId)
         {
             throw new UnauthorizedAccessException(
                 "No tienes autorización para pagar esta venta.");
         }
 
         if (venta.Estado != "RESERVADA" &&
-            venta.Estado != "PENDIENTE_PAGO")
+            venta.Estado !=
+            "PENDIENTE_PAGO")
         {
             throw new InvalidOperationException(
                 "La venta no permite registrar un pago.");
         }
 
         if (venta.ExpiraEn.HasValue &&
-            venta.ExpiraEn.Value < DateTime.UtcNow)
+            venta.ExpiraEn.Value <=
+            DateTime.UtcNow)
         {
             throw new InvalidOperationException(
                 "La reserva ha expirado.");
@@ -75,12 +93,20 @@ public class PagosService
                 "El monto de la venta no es válido.");
         }
 
-        bool existePagoActivo = await _context.Pagos
-            .AnyAsync(p =>
-                p.VentaId == venta.Id &&
-                (p.Estado == "PENDIENTE" ||
-                 p.Estado == "EN_REVISION" ||
-                 p.Estado == "APROBADO"));
+        var existePagoActivo =
+            await _context.Pagos
+                .AnyAsync(
+                    p =>
+                        p.VentaId ==
+                        venta.Id &&
+                        (
+                            p.Estado ==
+                            "PENDIENTE" ||
+                            p.Estado ==
+                            "EN_REVISION" ||
+                            p.Estado ==
+                            "APROBADO"
+                        ));
 
         if (existePagoActivo)
         {
@@ -88,93 +114,125 @@ public class PagosService
                 "La venta ya tiene un pago activo.");
         }
 
-        var pago = new Pago
-        {
-            VentaId = venta.Id,
-            Metodo = dto.Metodo,
-            Monto = venta.Total,
-            Estado = "PENDIENTE",
-            CreadoEn = DateTime.UtcNow
-        };
+        var ahora =
+            DateTime.UtcNow;
 
-    _context.Pagos.Add(pago);
-
-    // Registrar aviso de pago pendiente de revisión.
-    if (venta.UsuarioClienteId.HasValue)
-    {
-        var correoCliente = await _context.Usuarios
-            .AsNoTracking()
-            .Where(u => u.Id == venta.UsuarioClienteId.Value)
-            .Select(u => u.Correo)
-            .FirstOrDefaultAsync();
-
-        if (!string.IsNullOrWhiteSpace(correoCliente) &&
-            correoCliente.Length <= 150)
-        {
-            _context.Notificaciones.Add(new Notificacione
+        var pago =
+            new Pago
             {
-                UsuarioId = venta.UsuarioClienteId.Value,
-                VentaId = venta.Id,
-                CorreoDestino = correoCliente,
-                Tipo = "PAGO_REGISTRADO",
-                Asunto = $"El pago de tu reserva {venta.Codigo} fue registrado y está pendiente de revisión.",
-                Estado = "PENDIENTE",
-                CreadoEn = DateTime.UtcNow,
-                EnviadoEn = null
-            });
-        }
+                VentaId =
+                    venta.Id,
+
+                Metodo =
+                    metodo,
+
+                Monto =
+                    venta.Total,
+
+                Estado =
+                    "PENDIENTE",
+
+                CreadoEn =
+                    ahora
+            };
+
+        _context.Pagos.Add(
+            pago);
+
+        await AgregarNotificacionClienteAsync(
+            venta,
+            "PAGO_REGISTRADO",
+            $"Registraste un pago por {metodo.ToLowerInvariant()} para la reserva {venta.Codigo}. Adjunta el comprobante para enviarlo a revisión."
+        );
+
+        await _context
+            .SaveChangesAsync();
+
+        return pago;
     }
 
-    await _context.SaveChangesAsync();
-
-    return pago;
-
-}
-
-public async Task<List<PagoRespuestaDto>> ObtenerPagosPorVentaAsync(
-    long ventaId,
-    long usuarioId)
-{
-    if (ventaId <= 0)
+    public async Task<
+        List<PagoRespuestaDto>>
+        ObtenerPagosPorVentaAsync(
+            long ventaId,
+            long usuarioId)
     {
-        throw new ArgumentException("El ID de la venta no es válido.");
-    }
-
-    var venta = await _context.Ventas
-        .AsNoTracking()
-        .FirstOrDefaultAsync(v => v.Id == ventaId);
-
-    if (venta is null)
-    {
-        throw new KeyNotFoundException("La venta no existe.");
-    }
-
-    if (venta.UsuarioClienteId != usuarioId)
-    {
-        throw new UnauthorizedAccessException(
-            "No tienes permiso para consultar esta venta.");
-    }
-
-    return await _context.Pagos
-        .AsNoTracking()
-        .Where(p => p.VentaId == ventaId)
-        .OrderByDescending(p => p.CreadoEn)
-        .Select(p => new PagoRespuestaDto
+        if (ventaId <= 0)
         {
-            Id = p.Id,
-            VentaId = p.VentaId,
-            Metodo = p.Metodo,
-            Monto = p.Monto,
-            Estado = p.Estado,
-            CreadoEn = p.CreadoEn
-        })
-        .ToListAsync();
-}
+            throw new ArgumentException(
+                "El ID de la venta no es válido.");
+        }
 
-    public async Task<PagoRespuestaDto> SubirComprobanteAsync(
-        long pagoId,
-        long usuarioId,
-        IFormFile archivo)
+        var venta =
+            await _context.Ventas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    v =>
+                        v.Id ==
+                        ventaId);
+
+        if (venta == null)
+        {
+            throw new KeyNotFoundException(
+                "La venta no existe.");
+        }
+
+        if (venta.UsuarioClienteId !=
+            usuarioId)
+        {
+            throw new UnauthorizedAccessException(
+                "No tienes permiso para consultar esta venta.");
+        }
+
+        return await _context.Pagos
+            .AsNoTracking()
+            .Where(
+                p =>
+                    p.VentaId ==
+                    ventaId)
+            .OrderByDescending(
+                p =>
+                    p.CreadoEn)
+            .Select(
+                p =>
+                    new PagoRespuestaDto
+                    {
+                        Id =
+                            p.Id,
+
+                        VentaId =
+                            p.VentaId,
+
+                        Metodo =
+                            p.Metodo,
+
+                        Monto =
+                            p.Monto,
+
+                        Estado =
+                            p.Estado,
+
+                        ComprobanteDisponible =
+                            p.ComprobanteUrl !=
+                            null,
+
+                        Observacion =
+                            p.Observacion,
+
+                        CreadoEn =
+                            p.CreadoEn,
+
+                        ValidadoEn =
+                            p.ValidadoEn
+                    })
+            .ToListAsync();
+    }
+
+    public async Task<PagoRespuestaDto>
+        SubirComprobanteAsync(
+            long pagoId,
+            long usuarioId,
+            IFormFile archivo)
     {
         if (pagoId <= 0)
         {
@@ -183,107 +241,875 @@ public async Task<List<PagoRespuestaDto>> ObtenerPagosPorVentaAsync(
         }
 
         await using var transaccion =
-            await _context.Database.BeginTransactionAsync();
+            await _context.Database
+                .BeginTransactionAsync();
 
+        var pagosEncontrados =
+            await _context.Pagos
+                .FromSqlInterpolated(
+                    $"SELECT * FROM pagos WHERE id = {pagoId} FOR UPDATE")
+                .ToListAsync();
 
-        var pagosEncontrados = await _context.Pagos
-            .FromSqlInterpolated(
-                $"SELECT * FROM pagos WHERE id = {pagoId} FOR UPDATE")
-            .ToListAsync();
+        var pago =
+            pagosEncontrados
+                .FirstOrDefault();
 
-        var pago = pagosEncontrados.FirstOrDefault();
-
-        if (pago is null)
+        if (pago == null)
         {
-            throw new KeyNotFoundException("El pago no existe.");
+            throw new KeyNotFoundException(
+                "El pago no existe.");
         }
 
-        await _context.Entry(pago)
-            .Reference(p => p.Venta)
+        await _context.Entry(
+                pago)
+            .Reference(
+                p =>
+                    p.Venta)
             .LoadAsync();
 
-        if (pago.Venta.UsuarioClienteId != usuarioId)
-            throw new KeyNotFoundException("El pago no existe.");
+        var venta =
+            pago.Venta;
 
-        if (pago.Estado != "PENDIENTE" ||
-            !string.IsNullOrWhiteSpace(pago.ComprobanteUrl))
+        if (venta.UsuarioClienteId !=
+            usuarioId)
+        {
+            throw new KeyNotFoundException(
+                "El pago no existe.");
+        }
+
+        if (pago.Estado !=
+            "PENDIENTE" ||
+            !string.IsNullOrWhiteSpace(
+                pago.ComprobanteUrl))
         {
             throw new ConflictoException(
                 "Este pago no permite adjuntar un comprobante.");
         }
 
-        string? nombreArchivo = null;
+        if (venta.ExpiraEn.HasValue &&
+            venta.ExpiraEn.Value <=
+            DateTime.UtcNow)
+        {
+            throw new ConflictoException(
+                "La reserva ya expiró y no permite enviar el comprobante.");
+        }
+
+        string? nombreArchivo =
+            null;
 
         try
         {
             nombreArchivo =
-                await _comprobantesStorage.GuardarAsync(archivo);
+                await _comprobantesStorage
+                    .GuardarAsync(
+                        archivo);
 
-            pago.ComprobanteUrl = nombreArchivo;
-            pago.Estado = "EN_REVISION";
+            var ahora =
+                DateTime.UtcNow;
 
-            // Registrar notificación cuando se recibe el comprobante.
-            var correoCliente = await _context.Usuarios
-                .AsNoTracking()
-                .Where(u => u.Id == usuarioId)
-                .Select(u => u.Correo)
-                .FirstOrDefaultAsync();
+            pago.ComprobanteUrl =
+                nombreArchivo;
 
-            if (!string.IsNullOrWhiteSpace(correoCliente) &&
-                correoCliente.Length <= 150)
-            {
-                _context.Notificaciones.Add(new Notificacione
-                {
-                    UsuarioId = usuarioId,
-                    VentaId = pago.VentaId,
-                    CorreoDestino = correoCliente,
-                    Tipo = "COMPROBANTE_RECIBIDO",
-                    Asunto = $"El comprobante de tu pago para la reserva {pago.Venta.Codigo} fue recibido y está pendiente de revisión.",
-                    Estado = "PENDIENTE",
-                    CreadoEn = DateTime.UtcNow,
-                    EnviadoEn = null
-                });
-            }
+            pago.Estado =
+                "EN_REVISION";
 
-            await _context.SaveChangesAsync();
-            await transaccion.CommitAsync();
+            /*
+             * Una vez enviado el comprobante,
+             * el asiento permanece retenido
+             * mientras el oficinista lo revisa.
+             */
+            venta.Estado =
+                "PENDIENTE_PAGO";
+
+            venta.ExpiraEn =
+                null;
+
+            venta.ActualizadoEn =
+                ahora;
+
+            await AgregarNotificacionClienteAsync(
+                venta,
+                "COMPROBANTE_RECIBIDO",
+                $"El comprobante de tu reserva {venta.Codigo} fue recibido y está pendiente de revisión."
+            );
+
+            await _context
+                .SaveChangesAsync();
+
+            await transaccion
+                .CommitAsync();
+
+            return MapearPago(
+                pago);
         }
         catch
         {
-            await transaccion.RollbackAsync();
+            await transaccion
+                .RollbackAsync();
 
-            if (nombreArchivo is not null)
+            if (nombreArchivo != null)
             {
                 try
                 {
-                    _comprobantesStorage.Eliminar(nombreArchivo);
+                    _comprobantesStorage
+                        .Eliminar(
+                            nombreArchivo);
                 }
                 catch (IOException)
                 {
-
+                    // Se conserva el error original.
                 }
-                catch (UnauthorizedAccessException)
+                catch (
+                    UnauthorizedAccessException)
                 {
-
+                    // Se conserva el error original.
                 }
             }
 
             throw;
         }
-
-        return new PagoRespuestaDto
-        {
-            Id = pago.Id,
-            VentaId = pago.VentaId,
-            Metodo = pago.Metodo,
-            Monto = pago.Monto,
-            Estado = pago.Estado,
-            CreadoEn = pago.CreadoEn
-        };
     }
 
+    public async Task<
+        List<PagoRevisionDto>>
+        ListarParaOficinaAsync(
+            long cooperativaId,
+            string? estado)
+    {
+        if (cooperativaId <= 0)
+        {
+            throw new ArgumentException(
+                "La cooperativa del oficinista no es válida.");
+        }
 
+        var consulta =
+            _context.Pagos
+                .AsNoTracking()
+                .Where(
+                    p =>
+                        p.Venta
+                            .Viaje
+                            .Frecuencia
+                            .CooperativaId ==
+                        cooperativaId &&
+                        (
+                            p.Metodo ==
+                            "TRANSFERENCIA" ||
+                            p.Metodo ==
+                            "DEPOSITO"
+                        ));
 
+        if (!string.IsNullOrWhiteSpace(
+                estado))
+        {
+            var estadoNormalizado =
+                estado.Trim()
+                    .ToUpperInvariant();
 
+            var estadosPermitidos =
+                new[]
+                {
+                    "PENDIENTE",
+                    "EN_REVISION",
+                    "APROBADO",
+                    "RECHAZADO"
+                };
 
+            if (!estadosPermitidos
+                .Contains(
+                    estadoNormalizado))
+            {
+                throw new ArgumentException(
+                    "El estado de pago indicado no es válido.");
+            }
+
+            consulta =
+                consulta.Where(
+                    p =>
+                        p.Estado ==
+                        estadoNormalizado);
+        }
+
+        return await consulta
+            .OrderByDescending(
+                p =>
+                    p.CreadoEn)
+            .Select(
+                p =>
+                    new PagoRevisionDto
+                    {
+                        PagoId =
+                            p.Id,
+
+                        VentaId =
+                            p.VentaId,
+
+                        CodigoVenta =
+                            p.Venta.Codigo,
+
+                        Metodo =
+                            p.Metodo,
+
+                        Monto =
+                            p.Monto,
+
+                        Estado =
+                            p.Estado,
+
+                        ComprobanteDisponible =
+                            p.ComprobanteUrl !=
+                            null,
+
+                        Observacion =
+                            p.Observacion,
+
+                        CreadoEn =
+                            p.CreadoEn,
+
+                        ValidadoEn =
+                            p.ValidadoEn,
+
+                        ViajeId =
+                            p.Venta.ViajeId,
+
+                        RutaNombre =
+                            p.Venta
+                                .Viaje
+                                .Frecuencia
+                                .Ruta
+                                .Nombre,
+
+                        SalidaProgramada =
+                            p.Venta
+                                .Viaje
+                                .SalidaProgramada,
+
+                        Origen =
+                            p.Venta
+                                .VentaAsientos
+                                .OrderBy(
+                                    va =>
+                                        va.Id)
+                                .Select(
+                                    va =>
+                                        va
+                                            .OrigenRutaParada
+                                            .Lugar
+                                            .Nombre)
+                                .FirstOrDefault()
+                            ?? string.Empty,
+
+                        Destino =
+                            p.Venta
+                                .VentaAsientos
+                                .OrderBy(
+                                    va =>
+                                        va.Id)
+                                .Select(
+                                    va =>
+                                        va
+                                            .DestinoRutaParada
+                                            .Lugar
+                                            .Nombre)
+                                .FirstOrDefault()
+                            ?? string.Empty,
+
+                        Asientos =
+                            p.Venta
+                                .VentaAsientos
+                                .OrderBy(
+                                    va =>
+                                        va.Id)
+                                .Select(
+                                    va =>
+                                        new PagoRevisionAsientoDto
+                                        {
+                                            Documento =
+                                                va.Pasajero
+                                                    .Documento,
+
+                                            Pasajero =
+                                                va.Pasajero
+                                                    .Nombres +
+                                                " " +
+                                                va.Pasajero
+                                                    .Apellidos,
+
+                                            NumeroAsiento =
+                                                va.AsientoBus
+                                                    .Numero,
+
+                                            PrecioFinal =
+                                                va.PrecioFinal
+                                        })
+                                .ToList()
+                    })
+            .ToListAsync();
+    }
+
+    // Consulta acotada a una venta y a la cooperativa del oficinista.
+    // Evita traer todos los comprobantes al abrir una venta antigua.
+    public async Task<List<PagoRespuestaDto>> ObtenerPagosVentaOficinaAsync(
+        long ventaId,
+        long cooperativaId)
+    {
+        if (ventaId <= 0 || cooperativaId <= 0)
+            throw new ArgumentException("La venta o cooperativa no es valida.");
+
+        var ventaAutorizada = await _context.Ventas
+            .AsNoTracking()
+            .AnyAsync(v => v.Id == ventaId &&
+                v.Viaje.Frecuencia.CooperativaId == cooperativaId);
+
+        if (!ventaAutorizada)
+            throw new KeyNotFoundException("La venta no existe o no pertenece a tu cooperativa.");
+
+        return await _context.Pagos
+            .AsNoTracking()
+            .Where(p => p.VentaId == ventaId)
+            .OrderByDescending(p => p.CreadoEn)
+            .ThenByDescending(p => p.Id)
+            .Select(p => new PagoRespuestaDto
+            {
+                Id = p.Id,
+                VentaId = p.VentaId,
+                Metodo = p.Metodo,
+                Monto = p.Monto,
+                Estado = p.Estado,
+                ComprobanteDisponible = p.ComprobanteUrl != null,
+                Observacion = p.Observacion,
+                CreadoEn = p.CreadoEn,
+                ValidadoEn = p.ValidadoEn
+            })
+            .ToListAsync();
+    }
+
+    // Solo el propietario de la venta puede leer el archivo que envio.
+    public async Task<string> ObtenerNombreComprobanteClienteAsync(
+        long pagoId,
+        long usuarioId)
+    {
+        if (pagoId <= 0 || usuarioId <= 0)
+            throw new ArgumentException("Identificadores no validos.");
+
+        var archivo = await _context.Pagos
+            .AsNoTracking()
+            .Where(p => p.Id == pagoId && p.Venta.UsuarioClienteId == usuarioId)
+            .Select(p => p.ComprobanteUrl)
+            .FirstOrDefaultAsync();
+
+        if (string.IsNullOrWhiteSpace(archivo))
+            throw new KeyNotFoundException("El comprobante no existe o no pertenece a tu cuenta.");
+
+        return archivo;
+    }
+
+    public async Task<string>
+        ObtenerNombreComprobanteOficinaAsync(
+            long pagoId,
+            long cooperativaId)
+    {
+        if (pagoId <= 0)
+        {
+            throw new ArgumentException(
+                "El identificador del pago no es válido.");
+        }
+
+        var pago =
+            await _context.Pagos
+                .AsNoTracking()
+                .Where(
+                    p =>
+                        p.Id ==
+                        pagoId &&
+                        p.Venta
+                            .Viaje
+                            .Frecuencia
+                            .CooperativaId ==
+                        cooperativaId)
+                .Select(
+                    p =>
+                        new
+                        {
+                            p.ComprobanteUrl
+                        })
+                .FirstOrDefaultAsync();
+
+        if (pago == null)
+        {
+            throw new KeyNotFoundException(
+                "El pago no existe o no pertenece a tu cooperativa.");
+        }
+
+        if (string.IsNullOrWhiteSpace(
+                pago.ComprobanteUrl))
+        {
+            throw new InvalidOperationException(
+                "Este pago todavía no tiene un comprobante adjunto.");
+        }
+
+        return pago.ComprobanteUrl;
+    }
+
+    public async Task<PagoRespuestaDto>
+        AprobarPagoAsync(
+            long pagoId,
+            long usuarioValidadorId,
+            long cooperativaId,
+            RevisionPagoRequest request)
+    {
+        if (pagoId <= 0)
+        {
+            throw new ArgumentException(
+                "El identificador del pago no es válido.");
+        }
+
+        await using var transaccion =
+            await _context.Database
+                .BeginTransactionAsync();
+
+        try
+        {
+            var pago =
+                await ObtenerPagoBloqueadoAsync(
+                    pagoId);
+
+            var venta =
+                pago.Venta;
+
+            await CargarContextoVentaAsync(
+                venta,
+                cargarAsientos:
+                    true);
+
+            ValidarCooperativa(
+                venta,
+                cooperativaId);
+
+            if (pago.Estado !=
+                "EN_REVISION")
+            {
+                throw new ConflictoException(
+                    "Solo se pueden aprobar pagos que estén EN_REVISION.");
+            }
+
+            if (string.IsNullOrWhiteSpace(
+                pago.ComprobanteUrl))
+            {
+                throw new ConflictoException(
+                    "El pago no tiene un comprobante para revisar.");
+            }
+
+            if (venta.Estado !=
+                "PENDIENTE_PAGO" &&
+                venta.Estado !=
+                "RESERVADA")
+            {
+                throw new ConflictoException(
+                    $"La venta no puede aprobarse porque su estado actual es {venta.Estado}.");
+            }
+
+            if (pago.Monto !=
+                venta.Total)
+            {
+                throw new ConflictoException(
+                    "El monto registrado no coincide con el total actual de la venta.");
+            }
+
+            var ahora =
+                DateTime.UtcNow;
+
+            pago.Estado =
+                "APROBADO";
+
+            pago.UsuarioValidadorId =
+                usuarioValidadorId;
+
+            pago.ValidadoEn =
+                ahora;
+
+            pago.Observacion =
+                string.IsNullOrWhiteSpace(
+                    request.Observacion)
+                    ? "Comprobante aprobado por el oficinista."
+                    : request.Observacion.Trim();
+
+            venta.Estado =
+                "PAGADA";
+
+            venta.ExpiraEn =
+                null;
+
+            venta.ActualizadoEn =
+                ahora;
+
+            foreach (
+                var asiento in
+                venta.VentaAsientos)
+            {
+                if (asiento.EstadoAsiento ==
+                    "RETENIDO")
+                {
+                    asiento.EstadoAsiento =
+                        "CONFIRMADO";
+                }
+            }
+
+            await _boletosService
+                .EmitirParaVentaAsync(
+                    venta,
+                    ahora);
+
+            await AgregarNotificacionClienteAsync(
+                venta,
+                "PAGO_APROBADO",
+                $"Tu pago de la reserva {venta.Codigo} fue aprobado. Tus boletos ya están disponibles."
+            );
+
+            await _context
+                .SaveChangesAsync();
+
+            await transaccion
+                .CommitAsync();
+
+            return MapearPago(
+                pago);
+        }
+        catch
+        {
+            await transaccion
+                .RollbackAsync();
+
+            throw;
+        }
+    }
+
+    public async Task<PagoRespuestaDto>
+        RechazarPagoAsync(
+            long pagoId,
+            long usuarioValidadorId,
+            long cooperativaId,
+            RevisionPagoRequest request)
+    {
+        if (pagoId <= 0)
+        {
+            throw new ArgumentException(
+                "El identificador del pago no es válido.");
+        }
+
+        if (string.IsNullOrWhiteSpace(
+            request.Observacion))
+        {
+            throw new ArgumentException(
+                "Debes indicar el motivo por el que se rechaza el comprobante.");
+        }
+
+        var motivo =
+            request.Observacion
+                .Trim();
+
+        await using var transaccion =
+            await _context.Database
+                .BeginTransactionAsync();
+
+        try
+        {
+            var pago =
+                await ObtenerPagoBloqueadoAsync(
+                    pagoId);
+
+            var venta =
+                pago.Venta;
+
+            await CargarContextoVentaAsync(
+                venta,
+                cargarAsientos:
+                    true);
+
+            ValidarCooperativa(
+                venta,
+                cooperativaId);
+
+            if (pago.Estado !=
+                "EN_REVISION")
+            {
+                throw new ConflictoException(
+                    "Solo se pueden rechazar pagos que estén EN_REVISION.");
+            }
+
+            var ahora =
+                DateTime.UtcNow;
+
+            pago.Estado =
+                "RECHAZADO";
+
+            pago.UsuarioValidadorId =
+                usuarioValidadorId;
+
+            pago.ValidadoEn =
+                ahora;
+
+            pago.Observacion =
+                motivo;
+
+            /*
+             * Al rechazarse el pago se devuelve
+             * temporalmente la venta al estado
+             * RESERVADA para permitir un nuevo
+             * intento.
+             */
+            if (venta.Viaje.SalidaProgramada <=
+                ahora)
+            {
+                venta.Estado =
+                    "EXPIRADA";
+
+                venta.ExpiraEn =
+                    ahora;
+
+                foreach (
+                    var asiento in
+                    venta.VentaAsientos)
+                {
+                    if (asiento.EstadoAsiento ==
+                        "RETENIDO")
+                    {
+                        asiento.EstadoAsiento =
+                            "EXPIRADO";
+                    }
+                }
+            }
+            else
+            {
+                var nuevoVencimiento =
+                    ahora.AddMinutes(
+                        10);
+
+                if (nuevoVencimiento >
+                    venta.Viaje
+                        .SalidaProgramada)
+                {
+                    nuevoVencimiento =
+                        venta.Viaje
+                            .SalidaProgramada;
+                }
+
+                venta.Estado =
+                    "RESERVADA";
+
+                venta.ExpiraEn =
+                    nuevoVencimiento;
+            }
+
+            venta.ActualizadoEn =
+                ahora;
+
+            await AgregarNotificacionClienteAsync(
+                venta,
+                "PAGO_RECHAZADO",
+                $"El comprobante de la reserva {venta.Codigo} fue rechazado. Motivo: {motivo}"
+            );
+
+            await _context
+                .SaveChangesAsync();
+
+            await transaccion
+                .CommitAsync();
+
+            return MapearPago(
+                pago);
+        }
+        catch
+        {
+            await transaccion
+                .RollbackAsync();
+
+            throw;
+        }
+    }
+
+    private async Task<Pago>
+        ObtenerPagoBloqueadoAsync(
+            long pagoId)
+    {
+        var pagos =
+            await _context.Pagos
+                .FromSqlInterpolated(
+                    $"SELECT * FROM pagos WHERE id = {pagoId} FOR UPDATE")
+                .ToListAsync();
+
+        var pago =
+            pagos.FirstOrDefault();
+
+        if (pago == null)
+        {
+            throw new KeyNotFoundException(
+                "El pago no existe.");
+        }
+
+        await _context.Entry(
+                pago)
+            .Reference(
+                p =>
+                    p.Venta)
+            .LoadAsync();
+
+        return pago;
+    }
+
+    private async Task
+        CargarContextoVentaAsync(
+            Venta venta,
+            bool cargarAsientos)
+    {
+        await _context.Entry(
+                venta)
+            .Reference(
+                v =>
+                    v.Viaje)
+            .LoadAsync();
+
+        await _context.Entry(
+                venta.Viaje)
+            .Reference(
+                v =>
+                    v.Frecuencia)
+            .LoadAsync();
+
+        if (cargarAsientos)
+        {
+            await _context.Entry(
+                    venta)
+                .Collection(
+                    v =>
+                        v.VentaAsientos)
+                .Query()
+                .Include(
+                    va =>
+                        va.AsientoBus)
+                .Include(
+                    va =>
+                        va.Boleto)
+                .LoadAsync();
+        }
+    }
+
+    private static void
+        ValidarCooperativa(
+            Venta venta,
+            long cooperativaId)
+    {
+        if (cooperativaId <= 0)
+        {
+            throw new UnauthorizedAccessException(
+                "El oficinista no tiene una cooperativa válida.");
+        }
+
+        if (venta.Viaje
+                .Frecuencia
+                .CooperativaId !=
+            cooperativaId)
+        {
+            throw new UnauthorizedAccessException(
+                "No puedes gestionar pagos de otra cooperativa.");
+        }
+    }
+
+    private async Task
+        AgregarNotificacionClienteAsync(
+            Venta venta,
+            string tipo,
+            string asunto)
+    {
+        if (!venta.UsuarioClienteId
+            .HasValue)
+        {
+            return;
+        }
+
+        var correoCliente =
+            await _context.Usuarios
+                .AsNoTracking()
+                .Where(
+                    u =>
+                        u.Id ==
+                        venta.UsuarioClienteId
+                            .Value)
+                .Select(
+                    u =>
+                        u.Correo)
+                .FirstOrDefaultAsync();
+
+        if (string.IsNullOrWhiteSpace(
+                correoCliente) ||
+            correoCliente.Length > 150)
+        {
+            return;
+        }
+
+        _context.Notificaciones.Add(
+            new Notificacione
+            {
+                UsuarioId =
+                    venta.UsuarioClienteId
+                        .Value,
+
+                VentaId =
+                    venta.Id,
+
+                CorreoDestino =
+                    correoCliente,
+
+                Tipo =
+                    tipo,
+
+                Asunto =
+                    asunto,
+
+                Estado =
+                    "PENDIENTE",
+
+                CreadoEn =
+                    DateTime.UtcNow,
+
+                EnviadoEn =
+                    null
+            });
+    }
+
+    private static PagoRespuestaDto
+        MapearPago(
+            Pago pago)
+    {
+        return new PagoRespuestaDto
+        {
+            Id =
+                pago.Id,
+
+            VentaId =
+                pago.VentaId,
+
+            Metodo =
+                pago.Metodo,
+
+            Monto =
+                pago.Monto,
+
+            Estado =
+                pago.Estado,
+
+            ComprobanteDisponible =
+                !string.IsNullOrWhiteSpace(
+                    pago.ComprobanteUrl),
+
+            Observacion =
+                pago.Observacion,
+
+            CreadoEn =
+                pago.CreadoEn,
+
+            ValidadoEn =
+                pago.ValidadoEn
+        };
+    }
 }
