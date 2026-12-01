@@ -351,8 +351,10 @@ public class PagosService
              * el asiento permanece retenido
              * mientras el oficinista lo revisa.
              */
+            // La compra sigue reservada hasta la decision del oficinista.
+            // ExpiraEn = null mantiene los asientos retenidos durante la revision.
             venta.Estado =
-                "PENDIENTE_PAGO";
+                "RESERVADA";
 
             venta.ExpiraEn =
                 null;
@@ -1013,9 +1015,10 @@ public class PagosService
             pago.ValidadoEn = ahora;
             pago.Observacion = motivo;
 
-            // Mantener los asientos y la venta, sin emitir boletos ni abrir
-            // la posibilidad de registrar cobro en efectivo.
-            venta.Estado = "PENDIENTE_PAGO";
+            // La devolucion conserva la misma venta y los asientos retenidos.
+            // El intento DEVUELTO impide cobrar en efectivo desde el panel.
+            venta.Estado = "RESERVADA";
+            venta.ExpiraEn = null;
             venta.ActualizadoEn = ahora;
 
             await AgregarNotificacionClienteAsync(
@@ -1053,11 +1056,19 @@ public class PagosService
                 "El pago no existe.");
         }
 
-        await _context.Entry(
-                pago)
-            .Reference(
-                p =>
-                    p.Venta)
+        // Bloqueo en orden estable: primero el pago y luego su venta.
+        // Leer la venta DESPUES del bloqueo evita aprobar contra estados
+        // antiguos cuando dos comprobantes se procesan simultaneamente.
+        var ventasBloqueadas = await _context.Ventas
+            .FromSqlInterpolated(
+                $"SELECT * FROM ventas WHERE id = {pago.VentaId} FOR UPDATE")
+            .ToListAsync();
+
+        if (ventasBloqueadas.Count == 0)
+            throw new KeyNotFoundException("La venta del pago ya no existe.");
+
+        await _context.Entry(pago)
+            .Reference(p => p.Venta)
             .LoadAsync();
 
         return pago;

@@ -32,8 +32,13 @@ public class VentasController : ControllerBase
             return BadRequest(new { mensaje = "La fecha inicial no puede ser posterior a la fecha final." });
         }
 
+        var cooperativaId = User.ObtenerCooperativaContexto();
+        if (!cooperativaId.HasValue || cooperativaId.Value <= 0)
+            return Forbid();
+
         var respuesta = await _service.BuscarVentasAsync(
-            busqueda, estado, desde, hasta, pagina, tamanoPagina);
+            busqueda, estado, desde, hasta, pagina, tamanoPagina,
+            cooperativaId.Value);
         return Ok(respuesta);
     }
 
@@ -141,8 +146,12 @@ public async Task<IActionResult> ConfirmarVenta(long ventaId)
             return Unauthorized(new { mensaje = "Usuario de oficina no válido." });
         }
 
+        var cooperativaId = User.ObtenerCooperativaContexto();
+        if (!cooperativaId.HasValue || cooperativaId.Value <= 0)
+            return Forbid();
+
         var resultado =
-            await _service.ConfirmarVentaAsync(ventaId, vendedorId);
+            await _service.ConfirmarVentaAsync(ventaId, vendedorId, cooperativaId.Value);
 
         return Ok(resultado);
     }
