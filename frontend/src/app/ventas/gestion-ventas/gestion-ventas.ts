@@ -2,6 +2,7 @@ import {
   ChangeDetectorRef,
   Component,
   OnInit,
+  OnDestroy,
   inject
 } from '@angular/core';
 
@@ -28,7 +29,9 @@ import {
   API_URL
 } from '../../services/api.config';
 
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import * as QRCode from 'qrcode';
+import { ValidacionPagos } from '../validacion-pagos/validacion-pagos';
 
 
 interface VentaListadoAsiento {
@@ -67,6 +70,19 @@ interface VentasPaginadas {
   tamanoPagina: number;
 }
 
+interface PagoVentaOficina {
+  id: number;
+  ventaId: number;
+  metodo: string;
+  monto: number;
+  estado: string;
+  comprobanteDisponible: boolean;
+  observacion: string | null;
+  creadoEn: string;
+  validadoEn: string | null;
+}
+
+
 interface BoletoOficina {
   boletoId: number;
   ventaId: number;
@@ -95,7 +111,8 @@ interface BoletoOficina {
     CommonModule,
     FormsModule,
     DatePipe,
-    DecimalPipe
+    DecimalPipe,
+    ValidacionPagos
   ],
   templateUrl:
     './gestion-ventas.html',
@@ -104,7 +121,7 @@ interface BoletoOficina {
     './gestion-ventas.css'
 })
 export class GestionVentas
-  implements OnInit {
+  implements OnInit, OnDestroy {
 
   private readonly http =
     inject(HttpClient);
@@ -118,7 +135,7 @@ export class GestionVentas
 
   pagina = 1;
 
-  tamanoPagina = 20;
+  tamanoPagina = 10;
 
   busqueda = '';
 
@@ -138,9 +155,160 @@ export class GestionVentas
   error = '';
 
 
+  pestana: 'ventas' | 'comprobantes' = 'ventas';
+
+  private readonly sanitizador = inject(DomSanitizer);
+  private solicitudComprobante = 0;
+
+  vistaComprobanteVenta: VentaListado | null = null;
+  pagosComprobanteVenta: PagoVentaOficina[] = [];
+  pagoComprobanteActual: PagoVentaOficina | null = null;
+  comprobanteVistaCargando = false;
+  comprobanteVistaError = '';
+  comprobanteVistaUrl: string | null = null;
+  comprobanteVistaPdf: SafeResourceUrl | null = null;
+  comprobanteVistaEsPdf = false;
+  comprobanteVistaTipo = "";
+
+  abrirComprobantes(): void {
+    this.cerrarComprobanteVenta();
+    this.pestana = 'comprobantes';
+  }
+
+  consultarPagoVenta(venta: VentaListado): void {
+    this.cerrarComprobanteVenta();
+    this.vistaComprobanteVenta = venta;
+    this.comprobanteVistaCargando = true;
+    const solicitud = this.solicitudComprobante;
+
+    this.http.get<PagoVentaOficina[]>(
+      `${API_URL}/pagos/oficina/venta/${venta.ventaId}`
+    ).subscribe({
+      next: pagos => {
+        if (solicitud !== this.solicitudComprobante) return;
+        this.pagosComprobanteVenta = pagos;
+        const masRecienteConArchivo = pagos.find(p => p.comprobanteDisponible);
+        if (masRecienteConArchivo) {
+          this.mostrarArchivoPagoVenta(masRecienteConArchivo);
+        } else {
+          this.comprobanteVistaCargando = false;
+          this.cdr.markForCheck();
+        }
+      },
+      error: error => {
+        if (solicitud !== this.solicitudComprobante) return;
+        this.comprobanteVistaError = error?.error?.mensaje ??
+          'No se pudieron consultar los comprobantes de esta venta.';
+        this.comprobanteVistaCargando = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  mostrarArchivoPagoVenta(pago: PagoVentaOficina): void {
+    if (!pago.comprobanteDisponible) return;
+    this.liberarUrlComprobanteVenta();
+    const solicitud = ++this.solicitudComprobante;
+    this.pagoComprobanteActual = pago;
+    this.comprobanteVistaCargando = true;
+    this.comprobanteVistaError = '';
+
+    this.http.get(
+      `${API_URL}/pagos/oficina/${pago.id}/comprobante`,
+      { responseType: 'blob' }
+    ).subscribe({
+      next: archivo => {
+        if (solicitud !== this.solicitudComprobante) return;
+        this.comprobanteVistaCargando = false;
+        const tipo = archivo.type.toLowerCase();
+        if (!archivo.size || (!tipo.startsWith('image/') && tipo !== 'application/pdf')) {
+          this.comprobanteVistaError = 'No se puede visualizar este comprobante.';
+          this.cdr.markForCheck();
+          return;
+        }
+        this.comprobanteVistaUrl = URL.createObjectURL(archivo);
+        this.comprobanteVistaTipo = tipo;
+        this.comprobanteVistaEsPdf = tipo === 'application/pdf';
+        this.comprobanteVistaPdf = this.comprobanteVistaEsPdf
+          ? this.sanitizador.bypassSecurityTrustResourceUrl(this.comprobanteVistaUrl)
+          : null;
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        if (solicitud !== this.solicitudComprobante) return;
+        this.comprobanteVistaCargando = false;
+        this.comprobanteVistaError = error?.error?.mensaje ??
+          'No se pudo abrir el archivo del comprobante.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  descargarVistaComprobanteVenta(): void {
+    if (!this.comprobanteVistaUrl || !this.pagoComprobanteActual) return;
+    const extension = this.comprobanteVistaEsPdf ? 'pdf' :
+      this.comprobanteVistaTipo === 'image/png' ? 'png' : 'jpg';
+    const enlace = document.createElement('a');
+    enlace.href = this.comprobanteVistaUrl;
+    enlace.download = `comprobante-pago-${this.pagoComprobanteActual.id}.${extension}`;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+  }
+
+  private liberarUrlComprobanteVenta(): void {
+    if (this.comprobanteVistaUrl) URL.revokeObjectURL(this.comprobanteVistaUrl);
+    this.comprobanteVistaUrl = null;
+    this.comprobanteVistaPdf = null;
+    this.comprobanteVistaEsPdf = false;
+    this.comprobanteVistaTipo = "";
+  }
+
+  cerrarComprobanteVenta(): void {
+    ++this.solicitudComprobante;
+    this.liberarUrlComprobanteVenta();
+    this.vistaComprobanteVenta = null;
+    this.pagosComprobanteVenta = [];
+    this.pagoComprobanteActual = null;
+    this.comprobanteVistaCargando = false;
+    this.comprobanteVistaError = '';
+    this.cdr.markForCheck();
+  }
+
+  ngOnDestroy(): void {
+    ++this.solicitudComprobante;
+    this.liberarUrlComprobanteVenta();
+  }
+
+  rangoRapido: 'HOY' | 'SEMANA' | 'TODAS' = 'HOY';
+
+  private fechaLocal(fecha: Date): string {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+  }
+
+  cambiarRangoRapido(rango: 'HOY' | 'SEMANA' | 'TODAS'): void {
+    this.rangoRapido = rango;
+    if (rango === 'TODAS') {
+      this.desde = '';
+      this.hasta = '';
+    } else {
+      const hoy = new Date();
+      const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      if (rango === 'SEMANA') {
+        inicio.setDate(inicio.getDate() - 6);
+      }
+      this.desde = this.fechaLocal(inicio);
+      this.hasta = this.fechaLocal(hoy);
+    }
+    this.buscar(1);
+  }
+
   ngOnInit(): void {
 
-    this.buscar();
+    this.cambiarRangoRapido('HOY');
   }
 
 
@@ -148,6 +316,7 @@ export class GestionVentas
     pagina = 1
   ): void {
 
+    this.cerrarComprobanteVenta();
     this.cargando = true;
 
     this.error = '';
@@ -248,6 +417,7 @@ export class GestionVentas
     this.desde = '';
     this.hasta = '';
 
+    this.rangoRapido = 'TODAS';
     this.buscar(1);
   }
 
