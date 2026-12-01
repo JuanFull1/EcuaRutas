@@ -100,6 +100,14 @@ export class CooperativasAdmin
         [
           Validators.maxLength(20)
         ]
+      ],
+
+      cuposPublicidad: [
+        0,
+        [
+          Validators.min(0),
+          Validators.max(1000)
+        ]
       ]
 
     });
@@ -237,7 +245,8 @@ export class CooperativasAdmin
 
     this.formulario.reset({
       nombre: '',
-      ruc: ''
+      ruc: '',
+      cuposPublicidad: 0
     });
 
     this.formularioUsuario.reset({
@@ -269,7 +278,10 @@ export class CooperativasAdmin
         cooperativa.nombre,
 
       ruc:
-        cooperativa.ruc ?? ''
+        cooperativa.ruc ?? '',
+
+      cuposPublicidad:
+        cooperativa.cuposPublicidad ?? 0
     });
 
     this.mostrarFormulario.set(
@@ -438,7 +450,9 @@ export class CooperativasAdmin
         editando.id,
         {
           nombre,
-          ruc
+          ruc,
+          cuposPublicidad:
+            valores.cuposPublicidad ?? undefined
         }
       )
       .subscribe({

@@ -241,6 +241,13 @@ export class Layout {
             },
 
             {
+              texto: 'Publicidad',
+              icono: 'bi-megaphone',
+              ruta:
+                '/cooperativas/publicidad'
+            },
+
+            {
               texto: 'Tarifas',
               icono: 'bi-cash-coin',
               ruta:

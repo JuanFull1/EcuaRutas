@@ -380,6 +380,18 @@ export const routes: Routes = [
       },
 
       {
+        path: 'publicidad',
+
+        loadComponent: () =>
+          import(
+            './cooperativas/publicidad/publicidad-frecuencias'
+          )
+            .then(
+              m => m.PublicidadFrecuencias
+            )
+      },
+
+      {
         path: 'tarifas',
 
         loadComponent: () =>

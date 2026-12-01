@@ -60,6 +60,8 @@ export interface ViajeCliente {
   precioBase: number;
 
   cooperativa: string;
+
+  esDestacada?: boolean;
 }
 
 

@@ -602,6 +602,43 @@
 
           </div>
 
+          <div
+            *ngIf="cooperativaEditando()"
+            class="col-12"
+          >
+
+            <label
+              for="cuposPublicidad"
+              class="form-label fw-semibold"
+            >
+              Cupos publicitarios
+            </label>
+
+            <input
+              id="cuposPublicidad"
+              type="number"
+              class="form-control"
+              formControlName="cuposPublicidad"
+              min="0"
+              max="1000"
+            >
+
+            <div class="form-text">
+              Cantidad de frecuencias que la cooperativa puede destacar en la búsqueda.
+            </div>
+
+            <div
+              *ngIf="
+                formulario.controls.cuposPublicidad.touched &&
+                formulario.controls.cuposPublicidad.invalid
+              "
+              class="text-danger small mt-1"
+            >
+              Ingresa un número entre 0 y 1000.
+            </div>
+
+          </div>
+
         </div>
 
         <div
