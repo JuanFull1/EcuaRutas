@@ -104,6 +104,10 @@ export class BuscarViajes implements OnInit {
     return this.seleccionadosIds[0] ?? null;
   }
 
+  set asientoSeleccionadoId(id: number | null) {
+    this.seleccionadosIds = id ? [id] : [];
+  }
+
   get totalSeleccion(): number {
     return this.asientosDisponibles
       .filter(a => this.seleccionadosIds.includes(a.asientoBusId))
