@@ -51,18 +51,28 @@ public class PagosService
                 "El método debe ser TRANSFERENCIA o DEPOSITO.");
         }
 
-        var venta =
-            await _context.Ventas
-                .FirstOrDefaultAsync(
-                    v =>
-                        v.Id ==
-                        dto.VentaId);
+        // Bloquear la venta para impedir dos registros simultaneos
+        // del mismo pago. El monto corresponde a toda la venta,
+        // independientemente de cuantos asientos tenga.
+        await using var transaccion =
+            await _context.Database.BeginTransactionAsync();
+
+        var ventasBloqueadas = await _context.Ventas
+            .FromSqlInterpolated(
+                $"SELECT * FROM ventas WHERE id = {dto.VentaId} FOR UPDATE")
+            .ToListAsync();
+
+        var venta = ventasBloqueadas.FirstOrDefault();
 
         if (venta == null)
         {
             throw new KeyNotFoundException(
                 "La venta no existe.");
         }
+
+        await _context.Entry(venta)
+            .Reference(v => v.Viaje)
+            .LoadAsync();
 
         if (venta.UsuarioClienteId !=
             usuarioId)
@@ -85,6 +95,12 @@ public class PagosService
         {
             throw new InvalidOperationException(
                 "La reserva ha expirado.");
+        }
+
+        if (venta.Viaje.SalidaProgramada <= DateTime.UtcNow)
+        {
+            throw new InvalidOperationException(
+                "No se puede registrar un pago despues de la salida del viaje.");
         }
 
         if (venta.Total <= 0)
@@ -148,6 +164,7 @@ public class PagosService
         await _context
             .SaveChangesAsync();
 
+        await transaccion.CommitAsync();
         return pago;
     }
 
@@ -190,9 +207,8 @@ public class PagosService
                 p =>
                     p.VentaId ==
                     ventaId)
-            .OrderByDescending(
-                p =>
-                    p.CreadoEn)
+            .OrderByDescending(p => p.CreadoEn)
+            .ThenByDescending(p => p.Id)
             .Select(
                 p =>
                     new PagoRespuestaDto
@@ -284,6 +300,23 @@ public class PagosService
         {
             throw new ConflictoException(
                 "Este pago no permite adjuntar un comprobante.");
+        }
+
+        if (venta.Estado != "RESERVADA" &&
+            venta.Estado != "PENDIENTE_PAGO")
+        {
+            throw new ConflictoException(
+                "La venta ya no permite enviar comprobantes.");
+        }
+
+        await _context.Entry(venta)
+            .Reference(v => v.Viaje)
+            .LoadAsync();
+
+        if (venta.Viaje.SalidaProgramada <= DateTime.UtcNow)
+        {
+            throw new ConflictoException(
+                "El viaje ya salio; no se puede enviar el comprobante.");
         }
 
         if (venta.ExpiraEn.HasValue &&
@@ -412,7 +445,8 @@ public class PagosService
                     "PENDIENTE",
                     "EN_REVISION",
                     "APROBADO",
-                    "RECHAZADO"
+                    "RECHAZADO",
+                    "DEVUELTO"
                 };
 
             if (!estadosPermitidos
@@ -716,6 +750,12 @@ public class PagosService
                     "El monto registrado no coincide con el total actual de la venta.");
             }
 
+            if (venta.VentaAsientos.Count == 0)
+                throw new ConflictoException("La venta no tiene asientos asociados.");
+
+            if (venta.VentaAsientos.Any(va => va.Boleto != null))
+                throw new ConflictoException("La venta ya tiene boletos emitidos.");
+
             var ahora =
                 DateTime.UtcNow;
 
@@ -837,6 +877,10 @@ public class PagosService
                     "Solo se pueden rechazar pagos que estén EN_REVISION.");
             }
 
+            if (venta.Estado != "PENDIENTE_PAGO" &&
+                venta.Estado != "RESERVADA")
+                throw new ConflictoException("La venta ya no permite rechazar este pago.");
+
             var ahora =
                 DateTime.UtcNow;
 
@@ -924,6 +968,68 @@ public class PagosService
             await transaccion
                 .RollbackAsync();
 
+            throw;
+        }
+    }
+
+    // La devolucion conserva el intento original, la foto y la observacion.
+    // El cliente puede enviar otra version como un NUEVO intento de pago
+    // vinculado a la MISMA venta, sin volver a reservar asientos.
+    public async Task<PagoRespuestaDto> DevolverPagoAsync(
+        long pagoId,
+        long usuarioValidadorId,
+        long cooperativaId,
+        RevisionPagoRequest request)
+    {
+        if (pagoId <= 0)
+            throw new ArgumentException("El identificador del pago no es valido.");
+
+        var motivo = request?.Observacion?.Trim();
+        if (string.IsNullOrWhiteSpace(motivo))
+            throw new ArgumentException("Indica que debe corregir el cliente.");
+        if (motivo.Length > 500)
+            throw new ArgumentException("La observacion no puede superar 500 caracteres.");
+
+        await using var transaccion = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            var pago = await ObtenerPagoBloqueadoAsync(pagoId);
+            var venta = pago.Venta;
+            await CargarContextoVentaAsync(venta, cargarAsientos: false);
+            ValidarCooperativa(venta, cooperativaId);
+
+            if (pago.Estado != "EN_REVISION")
+                throw new ConflictoException("Solo se pueden devolver pagos EN_REVISION.");
+            if (venta.Estado != "PENDIENTE_PAGO" && venta.Estado != "RESERVADA")
+                throw new ConflictoException("La venta ya no permite corregir el pago.");
+            if (string.IsNullOrWhiteSpace(pago.ComprobanteUrl))
+                throw new ConflictoException("El pago no tiene comprobante para devolver.");
+            if (venta.Viaje.SalidaProgramada <= DateTime.UtcNow)
+                throw new ConflictoException("El viaje ya salio; no es posible devolver para correccion.");
+
+            var ahora = DateTime.UtcNow;
+            pago.Estado = "DEVUELTO";
+            pago.UsuarioValidadorId = usuarioValidadorId;
+            pago.ValidadoEn = ahora;
+            pago.Observacion = motivo;
+
+            // Mantener los asientos y la venta, sin emitir boletos ni abrir
+            // la posibilidad de registrar cobro en efectivo.
+            venta.Estado = "PENDIENTE_PAGO";
+            venta.ActualizadoEn = ahora;
+
+            await AgregarNotificacionClienteAsync(
+                venta,
+                "PAGO_DEVUELTO",
+                $"Corrige el comprobante de tu reserva {venta.Codigo}. Observacion: {motivo}");
+
+            await _context.SaveChangesAsync();
+            await transaccion.CommitAsync();
+            return MapearPago(pago);
+        }
+        catch
+        {
+            await transaccion.RollbackAsync();
             throw;
         }
     }

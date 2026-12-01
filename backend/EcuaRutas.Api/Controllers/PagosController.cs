@@ -664,6 +664,47 @@ public class PagosController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "OFICINISTA")]
+    [HttpPost("oficina/{pagoId:long}/devolver")]
+    public async Task<IActionResult> DevolverPago(
+        long pagoId,
+        [FromBody] RevisionPagoRequest request)
+    {
+        try
+        {
+            var pago = await _pagosService.DevolverPagoAsync(
+                pagoId,
+                User.ObtenerUsuarioId(),
+                ObtenerCooperativaOficinista(),
+                request);
+            return Ok(new
+            {
+                mensaje = "Comprobante devuelto para correccion; el cliente puede reenviarlo.",
+                pago
+            });
+        }
+        catch (ReglaNegocioException ex)
+        {
+            return StatusCode(ex.StatusCode, new { mensaje = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { mensaje = ex.Message });
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+        catch (ConflictoException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
+    }
+
     private long
         ObtenerCooperativaOficinista()
     {
