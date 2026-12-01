@@ -14,7 +14,10 @@ import {
 } from '@angular/common';
 
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService } from '../../../services/auth.service';
+import { CompraPendienteService } from '../../../services/compra-pendiente.service';
 
 import {
   ClienteApiService,
@@ -51,6 +54,15 @@ export class BuscarViajes implements OnInit {
 
   private readonly cdr =
     inject(ChangeDetectorRef);
+
+  private readonly authService =
+    inject(AuthService);
+
+  private readonly router =
+    inject(Router);
+
+  private readonly compraPendiente =
+    inject(CompraPendienteService);
 
   private readonly dialogoReserva =
     viewChild.required<ElementRef<HTMLDialogElement>>(
@@ -93,6 +105,8 @@ export class BuscarViajes implements OnInit {
   ngOnInit(): void {
 
     this.cargarLugares();
+
+    this.restaurarCompraPendiente();
 
     this.clienteApi.obtenerCedulaCliente().subscribe({
       next: perfil => {
@@ -362,6 +376,58 @@ export class BuscarViajes implements OnInit {
     );
   }
 
+  // Después de iniciar sesión o registrarse, retoma la compra que quedó pendiente.
+  private restaurarCompraPendiente(): void {
+
+    if (!this.authService.tieneRol('CLIENTE')) {
+      return;
+    }
+
+    const pendiente = this.compraPendiente.obtener();
+
+    if (!pendiente) {
+      return;
+    }
+
+    this.compraPendiente.limpiar();
+
+    this.origenLugarId = pendiente.origenLugarId;
+    this.destinoLugarId = pendiente.destinoLugarId;
+    this.fecha = pendiente.fecha;
+    this.buscando = true;
+
+    this.clienteApi
+      .buscarViajes(
+        pendiente.origenLugarId,
+        pendiente.destinoLugarId,
+        pendiente.fecha
+      )
+      .subscribe({
+
+        next: viajes => {
+
+          this.viajes = viajes;
+          this.busquedaRealizada = true;
+          this.buscando = false;
+
+          const viaje = viajes.find(
+            v => v.viajeId === pendiente.viajeId
+          );
+
+          if (viaje) {
+            this.abrirReserva(viaje, pendiente.asientoBusId);
+          }
+
+          this.cdr.markForCheck();
+        },
+
+        error: () => {
+          this.buscando = false;
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
   limpiarFiltros(): void {
 
     this.cooperativaFiltro = '';
@@ -369,7 +435,8 @@ export class BuscarViajes implements OnInit {
   }
 
   abrirReserva(
-    viaje: ViajeCliente
+    viaje: ViajeCliente,
+    asientoPreseleccionadoId?: number
   ): void {
 
     this.viajeSeleccionado =
@@ -398,6 +465,18 @@ export class BuscarViajes implements OnInit {
 
           this.asientosDisponibles =
             respuesta.asientos;
+
+          if (
+            asientoPreseleccionadoId &&
+            respuesta.asientos.some(
+              a =>
+                a.asientoBusId === asientoPreseleccionadoId &&
+                a.disponible !== false
+            )
+          ) {
+            this.asientoSeleccionadoId =
+              asientoPreseleccionadoId;
+          }
 
           this.cargandoAsientos = false;
 
@@ -471,6 +550,38 @@ export class BuscarViajes implements OnInit {
       !this.asientoSeleccionadoId ||
       this.reservando
     ) {
+      return;
+    }
+
+    // Sin sesión de cliente: guarda la selección y pide iniciar sesión.
+    if (!this.authService.tieneRol('CLIENTE')) {
+
+      if (this.authService.estaAutenticado()) {
+        this.errorReserva =
+          'Para comprar pasajes ingresa con una cuenta de cliente.';
+        return;
+      }
+
+      if (
+        this.origenLugarId &&
+        this.destinoLugarId &&
+        this.asientoSeleccionadoId
+      ) {
+        this.compraPendiente.guardar({
+          origenLugarId: this.origenLugarId,
+          destinoLugarId: this.destinoLugarId,
+          fecha: this.fecha,
+          viajeId: this.viajeSeleccionado.viajeId,
+          asientoBusId: this.asientoSeleccionadoId
+        });
+      }
+
+      this.dialogoReserva().nativeElement.close();
+
+      void this.router.navigate(['/login'], {
+        queryParams: { returnUrl: '/cliente/buscar-viajes' }
+      });
+
       return;
     }
 

@@ -531,9 +531,28 @@ export const routes: Routes = [
   },
 
   {
+    path: 'registro',
+
+    loadComponent: () =>
+      import(
+        './auth/registro/registro'
+      )
+        .then(
+          m => m.Registro
+        )
+  },
+
+  {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+
+    loadComponent: () =>
+      import(
+        './portal/portal'
+      )
+        .then(
+          m => m.Portal
+        )
   },
 
   {
