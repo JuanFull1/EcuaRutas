@@ -21,6 +21,7 @@ import {
   LugarCliente,
   ViajeCliente,
   AsientoDisponibleCliente,
+  AcompananteReserva,
   ReservaClienteResponse
 } from '../../services/cliente-api.service';
 
@@ -92,7 +93,27 @@ export class BuscarViajes implements OnInit {
 
   asientosDisponibles: AsientoDisponibleCliente[] = [];
 
-  asientoSeleccionadoId: number | null = null;
+  // Asientos elegidos: el primero es el del titular; los demás son acompañantes.
+  seleccionadosIds: number[] = [];
+
+  acompanantes: AcompananteReserva[] = [];
+
+  readonly maxAsientosPorCompra = 5;
+
+  get asientoSeleccionadoId(): number | null {
+    return this.seleccionadosIds[0] ?? null;
+  }
+
+  get totalSeleccion(): number {
+    return this.asientosDisponibles
+      .filter(a => this.seleccionadosIds.includes(a.asientoBusId))
+      .reduce((suma, a) => suma + a.precioFinal, 0);
+  }
+
+  numeroAsiento(asientoBusId: number): string {
+    return this.asientosDisponibles
+      .find(a => a.asientoBusId === asientoBusId)?.numero ?? '';
+  }
 
   documento = '';
   documentoDesdePerfil = false;
@@ -335,8 +356,9 @@ export class BuscarViajes implements OnInit {
       asiento => {
 
         const seleccionado =
-          asiento.asientoBusId ===
-          this.asientoSeleccionadoId;
+          this.seleccionadosIds.includes(
+            asiento.asientoBusId
+          );
 
         return {
           numero:
@@ -391,8 +413,9 @@ export class BuscarViajes implements OnInit {
 
     this.asientosDisponibles = [];
 
-    this.asientoSeleccionadoId =
-      null;
+    this.seleccionadosIds = [];
+
+    this.acompanantes = [];
 
     this.errorReserva = '';
 
@@ -450,8 +473,31 @@ export class BuscarViajes implements OnInit {
       return;
     }
 
-    this.asientoSeleccionadoId =
-      asiento.asientoBusId;
+    const id = asiento.asientoBusId;
+
+    if (this.seleccionadosIds.includes(id)) {
+      this.seleccionadosIds =
+        this.seleccionadosIds.filter(x => x !== id);
+    } else {
+      if (this.seleccionadosIds.length >= this.maxAsientosPorCompra) {
+        this.errorReserva =
+          `Puedes comprar hasta ${this.maxAsientosPorCompra} boletos por operación.`;
+        return;
+      }
+      this.seleccionadosIds = [...this.seleccionadosIds, id];
+    }
+
+    // Acompañantes = todos los asientos elegidos menos el del titular.
+    this.acompanantes =
+      this.seleccionadosIds.slice(1).map(
+        asientoBusId =>
+          this.acompanantes.find(a => a.asientoBusId === asientoBusId) ?? {
+            asientoBusId,
+            documento: '',
+            nombres: '',
+            apellidos: ''
+          }
+      );
 
     this.errorReserva = '';
   }
@@ -470,8 +516,9 @@ export class BuscarViajes implements OnInit {
 
     this.asientosDisponibles = [];
 
-    this.asientoSeleccionadoId =
-      null;
+    this.seleccionadosIds = [];
+
+    this.acompanantes = [];
 
     this.errorReserva = '';
 
@@ -510,6 +557,19 @@ export class BuscarViajes implements OnInit {
       return;
     }
 
+    for (const acompanante of this.acompanantes) {
+      if (!/^\d{10}$/.test(acompanante.documento.trim())) {
+        this.errorReserva =
+          `Ingresa la cédula de 10 dígitos del pasajero del asiento ${this.numeroAsiento(acompanante.asientoBusId)}.`;
+        return;
+      }
+      if (!acompanante.nombres.trim() || !acompanante.apellidos.trim()) {
+        this.errorReserva =
+          `Ingresa nombres y apellidos del pasajero del asiento ${this.numeroAsiento(acompanante.asientoBusId)}.`;
+        return;
+      }
+    }
+
     this.reservando = true;
 
     this.errorReserva = '';
@@ -532,7 +592,15 @@ export class BuscarViajes implements OnInit {
             .destinoRutaParadaId,
 
         documento:
-          this.documento.trim()
+          this.documento.trim(),
+
+        asientos:
+          this.acompanantes.map(a => ({
+            asientoBusId: a.asientoBusId,
+            documento: a.documento.trim(),
+            nombres: a.nombres.trim(),
+            apellidos: a.apellidos.trim()
+          }))
 
       })
       .subscribe({

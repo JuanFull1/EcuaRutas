@@ -123,6 +123,21 @@ export interface ReservaClienteRequest {
   destinoRutaParadaId: number;
 
   documento: string;
+
+  /** Acompañantes: un asiento y los datos del pasajero de cada uno. */
+  asientos?: AcompananteReserva[];
+}
+
+
+export interface AcompananteReserva {
+
+  asientoBusId: number;
+
+  documento: string;
+
+  nombres: string;
+
+  apellidos: string;
 }
 
 
@@ -301,7 +316,8 @@ export class ClienteApiService {
           viaje
             .destinoRutaParadaId
             .toString()
-        );
+        )
+        .set('incluirOcupados', 'true');
 
     return this.http.get<
       DisponibilidadClienteResponse
