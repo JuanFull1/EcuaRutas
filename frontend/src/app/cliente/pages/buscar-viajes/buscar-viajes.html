@@ -409,38 +409,43 @@
                   </p>
 
 
-                  <p
-                    class="text-secondary mb-1"
+                  <button
+                    type="button"
+                    class="btn btn-link p-0 small"
+                    (click)="alternarDetalles(viaje.viajeId)"
                   >
-                    <i
-                      class="bi
-                             bi-bus-front
-                             me-2"
-                    ></i>
+                    {{
+                      detallesVisibles(viaje.viajeId)
+                        ? 'Ver menos'
+                        : 'Ver más'
+                    }}
+                  </button>
 
-                    Unidad
-                    {{ viaje.numeroInternoBus }}
+                  @if (detallesVisibles(viaje.viajeId)) {
 
-                    ·
+                    <div class="mt-2 text-secondary small">
 
-                    {{ viaje.placaBus }}
-                  </p>
+                      <p class="mb-1">
+                        <i class="bi bi-bus-front me-2"></i>
+                        Unidad
+                        {{ viaje.numeroInternoBus }}
+                        ·
+                        {{ viaje.placaBus }}
+                      </p>
 
+                      <p class="mb-1">
+                        <i class="bi bi-people me-2"></i>
+                        Capacidad:
+                        {{ viaje.capacidadBus }}
+                        asientos
+                      </p>
 
-                  @if (
-                    viaje.codigoFrecuencia
-                  ) {
+                      <p class="mb-0">
+                        <i class="bi bi-building me-2"></i>
+                        {{ viaje.cooperativa }}
+                      </p>
 
-                    <p
-                      class="text-secondary
-                             small
-                             mb-0"
-                    >
-                      Frecuencia:
-                      {{
-                        viaje.codigoFrecuencia
-                      }}
-                    </p>
+                    </div>
 
                   }
 
@@ -456,7 +461,7 @@
                   <span
                     class="text-secondary small"
                   >
-                    Precio desde
+                    Desde
                   </span>
 
                   <h3

@@ -76,6 +76,20 @@ export class BuscarViajes implements OnInit {
 
   viajeSeleccionado: ViajeCliente | null = null;
 
+  private detallesAbiertos = new Set<number>();
+
+  detallesVisibles(viajeId: number): boolean {
+    return this.detallesAbiertos.has(viajeId);
+  }
+
+  alternarDetalles(viajeId: number): void {
+    if (this.detallesAbiertos.has(viajeId)) {
+      this.detallesAbiertos.delete(viajeId);
+    } else {
+      this.detallesAbiertos.add(viajeId);
+    }
+  }
+
   asientosDisponibles: AsientoDisponibleCliente[] = [];
 
   asientoSeleccionadoId: number | null = null;
