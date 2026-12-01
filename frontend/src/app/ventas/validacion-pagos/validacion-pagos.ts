@@ -634,9 +634,24 @@ export class ValidacionPagos
 
       error: error => {
 
-        this.errorModal =
-          error?.error?.mensaje ??
-          'No se pudo procesar el pago.';
+        const detalle = typeof error?.error?.mensaje === 'string'
+          ? error.error.mensaje.trim()
+          : '';
+        const codigo = Number(error?.status ?? 0);
+
+        this.errorModal = detalle || (
+          codigo === 404
+            ? 'La API no reconoce esta accion (404). Reinicia el backend .NET para cargar la ruta de devolucion.'
+            : codigo === 403
+              ? 'No tienes permisos para revisar este pago (403). Comprueba la cooperativa del oficinista.'
+              : codigo === 409
+                ? 'El pago ya no esta EN_REVISION o la venta no permite esta accion (409). Actualiza la lista.'
+                : codigo === 500
+                  ? 'El servidor devolvio un error interno (500). Comprueba las restricciones de la BD y la consola de la API.'
+                  : codigo === 0
+                    ? 'No se pudo conectar con la API. Comprueba que el backend este ejecutandose.'
+                    : `No se pudo procesar el pago (HTTP ${codigo}).`
+        );
 
         this.procesandoId =
           null;
