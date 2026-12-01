@@ -1,5 +1,6 @@
 using EcuaRutas.Api.Data;
 using EcuaRutas.Api.DTOs.Ventas;
+using EcuaRutas.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -34,11 +35,16 @@ public sealed class BoletosOficinaController : ControllerBase
             });
         }
 
+        var cooperativaId = User.ObtenerCooperativaContexto();
+        if (!cooperativaId.HasValue || cooperativaId.Value <= 0)
+            return Forbid();
+
         var existeVenta =
             await _context.Ventas
                 .AsNoTracking()
                 .AnyAsync(
-                    venta => venta.Id == ventaId,
+                    venta => venta.Id == ventaId &&
+                        venta.Viaje.Frecuencia.CooperativaId == cooperativaId.Value,
                     ct
                 );
 

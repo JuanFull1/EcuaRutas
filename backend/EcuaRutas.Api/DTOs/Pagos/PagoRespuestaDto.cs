@@ -1,4 +1,3 @@
-
 namespace EcuaRutas.Api.DTOs.Pagos;
 
 public class PagoRespuestaDto
@@ -13,5 +12,11 @@ public class PagoRespuestaDto
 
     public string Estado { get; set; } = string.Empty;
 
+    public bool ComprobanteDisponible { get; set; }
+
+    public string? Observacion { get; set; }
+
     public DateTime CreadoEn { get; set; }
+
+    public DateTime? ValidadoEn { get; set; }
 }
