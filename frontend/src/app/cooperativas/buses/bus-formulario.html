@@ -40,6 +40,11 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      @if (errorGuardar(); as mensaje) {
+        <div id="error-guardar-bus" class="alert alert-danger mb-3" role="alert">
+          {{ mensaje }}
+        </div>
+      }
 
       <section class="ff-seccion">
         <h2 class="ff-seccion-titulo"><i class="bi bi-card-heading"></i> Identificación</h2>
@@ -233,9 +238,7 @@
         </div>
       </section>
 
-      @if (errorGuardar()) {
-        <div class="alert alert-danger mt-3 mb-0">{{ errorGuardar() }}</div>
-      }
+
 
       <div class="ff-acciones">
         <a routerLink="/cooperativas/buses" class="btn btn-outline-secondary">Cancelar</a>
