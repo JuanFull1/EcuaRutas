@@ -217,16 +217,13 @@ export class HistorialCompras
 
 
   aplicarFiltros(): void {
-
-    this.comprasFiltradas =
-      this.filtroEstado ===
-      'TODOS'
-        ? [...this.compras]
-        : this.compras.filter(
-            compra =>
-              compra.estado ===
-              this.filtroEstado
-          );
+    this.comprasFiltradas = this.filtroEstado === 'TODOS'
+      ? [...this.compras]
+      : this.compras.filter(compra =>
+          this.filtroEstado === 'PAGO_DEVUELTO'
+            ? compra.estadoPago === 'DEVUELTO'
+            : compra.estado === this.filtroEstado
+        );
   }
 
 
@@ -637,17 +634,12 @@ export class HistorialCompras
   }
 
 
-  get estadosDisponibles():
-    string[] {
-
-    return [
-      ...new Set(
-        this.compras.map(
-          c =>
-            c.estado
-        )
-      )
-    ].sort();
+  get estadosDisponibles(): string[] {
+    const estados = [...new Set(this.compras.map(c => c.estado))].sort();
+    if (this.compras.some(c => c.estadoPago === 'DEVUELTO')) {
+      estados.push('PAGO_DEVUELTO');
+    }
+    return estados;
   }
 
 

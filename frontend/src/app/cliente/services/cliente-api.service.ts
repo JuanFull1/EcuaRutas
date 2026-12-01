@@ -90,6 +90,7 @@ export interface ResumenCompraCliente {
   codigo: string;
   viajeId: number;
   estado: string;
+  estadoPago?: string | null;
   canal: string;
   subtotal: number;
   descuentoTotal: number;

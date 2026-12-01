@@ -203,7 +203,7 @@
               <option
                 [value]="estado"
               >
-                {{ estado }}
+                {{ estado === 'PAGO_DEVUELTO' ? 'Pago devuelto' : estado }}
               </option>
 
             }
@@ -394,6 +394,41 @@
                       </span>
 
                     } @else if (
+                      compra.estadoPago === 'DEVUELTO'
+                    ) {
+
+                      <span class="badge text-bg-warning">
+                        COMPROBANTE DEVUELTO
+                      </span>
+                      <small class="d-block text-secondary mt-1">
+                        Debes corregir el comprobante
+                      </small>
+
+                    } @else if (
+                      compra.estadoPago === 'EN_REVISION'
+                    ) {
+
+                      <span class="badge text-bg-info">
+                        PAGO EN REVISIÃ“N
+                      </span>
+
+                    } @else if (
+                      compra.estadoPago === 'RECHAZADO'
+                    ) {
+
+                      <span class="badge text-bg-danger">
+                        PAGO RECHAZADO
+                      </span>
+
+                    } @else if (
+                      compra.estadoPago === 'PENDIENTE'
+                    ) {
+
+                      <span class="badge text-bg-secondary">
+                        PENDIENTE DE COMPROBANTE
+                      </span>
+
+                    } @else if (
                       compra.estado ===
                       'PENDIENTE_PAGO'
                     ) {
@@ -441,11 +476,22 @@
                         (click)="abrirPago(compra)"
                       >
 
-                        <i
-                          class="bi bi-credit-card me-1"
-                        ></i>
-
-                        Pagar / comprobante
+                        @if (compra.estadoPago === 'DEVUELTO') {
+                          <i class="bi bi-arrow-counterclockwise me-1"></i>
+                          Corregir comprobante
+                        } @else if (compra.estadoPago === 'EN_REVISION') {
+                          <i class="bi bi-eye me-1"></i>
+                          Consultar revisiÃ³n
+                        } @else if (compra.estadoPago === 'RECHAZADO') {
+                          <i class="bi bi-arrow-repeat me-1"></i>
+                          Reintentar pago
+                        } @else if (compra.estadoPago === 'PENDIENTE') {
+                          <i class="bi bi-file-earmark-arrow-up me-1"></i>
+                          Adjuntar comprobante
+                        } @else {
+                          <i class="bi bi-credit-card me-1"></i>
+                          Pagar / comprobante
+                        }
 
                       </button>
 
