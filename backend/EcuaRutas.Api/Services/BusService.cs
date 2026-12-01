@@ -87,6 +87,20 @@ public class BusService : IBusService
         var placa = request.Placa.Trim().ToUpperInvariant();
         await ValidarDuplicadosAsync(bus.CooperativaId, numeroInterno, placa, id, ct);
 
+        var cambiaDatosProtegidos =
+            bus.GrupoBusId != request.GrupoBusId ||
+            bus.NumeroInterno != numeroInterno ||
+            bus.Placa != placa ||
+            bus.Pisos != request.Pisos ||
+            bus.Capacidad != request.Capacidad ||
+            bus.TieneBanio != request.TieneBanio ||
+            (bus.Estado != request.Estado && request.Estado == EstadosBus.Inactivo);
+
+        if (cambiaDatosProtegidos &&
+            await ProteccionBoletosVendidos.EnBusAsync(_db, id, ct))
+            throw new ConflictoException(
+                "No se puede modificar la identidad, la estructura o desactivar un bus con boletos vendidos.");
+
         bus.GrupoBusId = request.GrupoBusId;
         // La plantilla solo cambia al asignarla al bus (copia sus asientos); aquí se conserva.
         bus.NumeroInterno = numeroInterno;
@@ -112,6 +126,10 @@ public class BusService : IBusService
         var bus = await _db.Buses.FirstOrDefaultAsync(b => b.Id == id, ct);
         if (bus is null)
             return false;
+
+        if (await ProteccionBoletosVendidos.EnBusAsync(_db, id, ct))
+            throw new ConflictoException(
+                "No se puede dar de baja el bus mientras existan boletos vendidos asociados.");
 
         bus.Estado = EstadosBus.Inactivo;
         await _db.SaveChangesAsync(ct);

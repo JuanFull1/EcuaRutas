@@ -55,11 +55,22 @@ export class BusesLista implements OnInit {
 
     this.busService.darDeBaja(bus.id).subscribe({
       next: () => this.cargar(),
-      error: (e: HttpErrorResponse) => this.errorAccion.set(this.mensajeBaja(e))
+      error: (e: HttpErrorResponse) => {
+        this.errorAccion.set(this.mensajeBaja(e));
+        setTimeout(() => {
+          document.getElementById('error-accion-bus')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 0);
+      }
     });
   }
 
   private mensajeBaja(e: HttpErrorResponse): string {
+    const mensajeServidor = typeof e.error?.mensaje === 'string'
+      ? e.error.mensaje.trim()
+      : '';
+    if (mensajeServidor) return mensajeServidor;
+
     switch (e.status) {
       case 0:
         return 'No se pudo conectar con el servidor. Verifica tu conexión.';
