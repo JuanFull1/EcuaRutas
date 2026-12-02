@@ -18,6 +18,7 @@ public class LugaresController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "COOPERATIVA,ADMIN")]
     public async Task<ActionResult<IReadOnlyList<LugarDto>>> Listar(
         CancellationToken ct)
     {
@@ -27,6 +28,7 @@ public class LugaresController : ControllerBase
     }
 
     [HttpGet("{id:long}")]
+    [Authorize(Roles = "COOPERATIVA,ADMIN")]
     public async Task<ActionResult<LugarDto>> Obtener(
         long id,
         CancellationToken ct)
@@ -39,7 +41,7 @@ public class LugaresController : ControllerBase
             : Ok(lugar);
     }
 
-    [Authorize(Roles = "COOPERATIVA")]
+    [Authorize(Roles = "ADMIN")]
     [HttpPost]
     public async Task<ActionResult<LugarDto>> Crear(
         [FromBody] CrearLugarDto request,
@@ -91,7 +93,7 @@ public class LugaresController : ControllerBase
         }
     }
 
-    [Authorize(Roles = "COOPERATIVA")]
+    [Authorize(Roles = "ADMIN")]
     [HttpPut("{id:long}")]
     public async Task<ActionResult<LugarDto>> Actualizar(
         long id,
@@ -140,7 +142,7 @@ public class LugaresController : ControllerBase
         }
     }
 
-    [Authorize(Roles = "COOPERATIVA")]
+    [Authorize(Roles = "ADMIN")]
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> DarDeBaja(
         long id,

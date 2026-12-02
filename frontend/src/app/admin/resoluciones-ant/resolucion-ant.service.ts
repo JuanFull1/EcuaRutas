@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -10,8 +10,12 @@ export class ResolucionAntService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_URL}/resoluciones-ant`;
 
-  listar(): Observable<ResolucionAntDto[]> {
-    return this.http.get<ResolucionAntDto[]>(this.url);
+  listar(cooperativaId?: number): Observable<ResolucionAntDto[]> {
+    let params = new HttpParams();
+    if (cooperativaId !== undefined) {
+      params = params.set('cooperativaId', cooperativaId.toString());
+    }
+    return this.http.get<ResolucionAntDto[]>(this.url, { params });
   }
 
   obtener(id: number): Observable<ResolucionAntDto> {

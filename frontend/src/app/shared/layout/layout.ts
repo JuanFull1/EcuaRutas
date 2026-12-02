@@ -130,6 +130,18 @@ export class Layout {
             },
 
             {
+              texto: 'Lugares',
+              icono: 'bi-geo-alt',
+              ruta: '/admin/lugares'
+            },
+
+            {
+              texto: 'Resoluciones ANT',
+              icono: 'bi-file-earmark-text',
+              ruta: '/admin/resoluciones-ant'
+            },
+
+            {
               texto: 'Roles',
               icono: 'bi-person-gear',
               ruta: '/admin/roles'

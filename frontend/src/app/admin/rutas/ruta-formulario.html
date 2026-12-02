@@ -19,12 +19,8 @@
     <fieldset [disabled]="guardando() || !autorizado() || cargandoLugares() || !!errorLugares()">
       <div class="row g-3">
         <div class="col-12 col-md-8">
-          <label for="ruta-nombre" class="form-label">Nombre *</label>
-          <input #nombreInput id="ruta-nombre" class="form-control" formControlName="nombre" required maxlength="200"
-            [class.is-invalid]="invalido('nombre')" [attr.aria-invalid]="invalido('nombre')" aria-describedby="ruta-error-nombre">
-          @if (invalido('nombre')) {
-            <div id="ruta-error-nombre" class="invalid-feedback">Ingresa un nombre de hasta 200 caracteres; no puede contener solo espacios.</div>
-          }
+          <label for="ruta-nombre" class="form-label">Nombre</label>
+          <input id="ruta-nombre" class="form-control" [value]="nombreRuta" readonly>
         </div>
         <div class="col-12 col-md-4">
           <label for="ruta-tipo" class="form-label">Tipo de viaje *</label>

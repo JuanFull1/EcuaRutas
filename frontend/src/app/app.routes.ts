@@ -91,6 +91,27 @@ export const routes: Routes = [
       },
 
       {
+        path: 'lugares',
+        loadComponent: () =>
+          import('./admin/lugares/lugares-lista')
+            .then(m => m.LugaresLista)
+      },
+
+      {
+        path: 'resoluciones-ant',
+        loadComponent: () =>
+          import('./admin/resoluciones-ant/resoluciones-ant-lista')
+            .then(m => m.ResolucionesAntLista)
+      },
+
+      {
+        path: 'mapas/lugares',
+        loadComponent: () =>
+          import('./admin/mapas/lugares/lugares-mapa')
+            .then(m => m.LugaresMapa)
+      },
+
+      {
         path: '',
         pathMatch: 'full',
         redirectTo: 'inicio'

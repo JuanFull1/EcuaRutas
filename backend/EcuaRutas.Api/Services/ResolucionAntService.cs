@@ -115,7 +115,7 @@ public class ResolucionAntService : IResolucionAntService
         var id = await _db.Cooperativas
             .FromSqlInterpolated($"SELECT * FROM cooperativas WHERE id = {cooperativaId} FOR SHARE")
             .AsNoTracking().Select(c => c.Id).SingleOrDefaultAsync(ct);
-        if (id == 0) throw new RecursoNoEncontradoException($"No existe la cooperativa con id {cooperativaId}.");
+        if (id == 0) throw new ReglaNegocioException(400, "La cooperativa no existe.");
     }
 
     private async Task ComprobarDuplicadoAsync(long cooperativaId, string numero, long? idActual, CancellationToken ct)

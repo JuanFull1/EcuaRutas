@@ -324,7 +324,10 @@ public sealed class CatalogosHttpFixture : IAsyncLifetime, IObserver<DiagnosticL
             {
                 var (servicio, doble) = ServicioDoble<ITarifaFrecuenciaService>.Crear();
                 var dto = new TarifaFrecuenciaDto { Id = 7, FrecuenciaId = 11, OrigenRutaParadaId = 90, DestinoRutaParadaId = 10, PrecioBase = 0m, Activa = false };
-                Configurar(doble, dto, new[] { dto }); return new TarifasFrecuenciaController(servicio);
+                var (frecuenciaService, frecuenciaDoble) = ServicioDoble<IFrecuenciaService>.Crear();
+                var frecuencia = new FrecuenciaDto { Id = 11, CooperativaId = 1, RutaId = 2, ResolucionAntId = 3, HoraSalida = TimeOnly.MinValue, Activa = true };
+                frecuenciaDoble.Respuestas[nameof(frecuenciaService.ObtenerAsync)] = frecuencia;
+                Configurar(doble, dto, new[] { dto }); return new TarifasFrecuenciaController(servicio, frecuenciaService);
             }
             return ActivatorUtilities.CreateInstance(context.HttpContext.RequestServices, tipo);
         }

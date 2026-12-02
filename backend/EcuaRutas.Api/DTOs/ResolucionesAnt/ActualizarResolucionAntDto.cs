@@ -7,6 +7,7 @@ namespace EcuaRutas.Api.DTOs.ResolucionesAnt;
 // La unicidad por cooperativa y las reglas de persistencia corresponden al PR 6.
 public class ActualizarResolucionAntDto
 {
+    [Required]
     [Range(typeof(long), "1", "9223372036854775807")]
     public required long CooperativaId { get; set; }
 
