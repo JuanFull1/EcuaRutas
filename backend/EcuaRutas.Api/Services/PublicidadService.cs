@@ -84,4 +84,87 @@ public class PublicidadService
 
         return await ObtenerResumenAsync(cooperativaId, ct);
     }
+    /// <summary>
+    /// Frecuencias destacadas y activas que tienen un próximo viaje a la venta.
+    /// Es público: alimenta la zona publicitaria del buscador.
+    /// </summary>
+    public async Task<List<FrecuenciaDestacadaDto>> ListarDestacadasAsync(
+        int maximo = 6,
+        CancellationToken ct = default)
+    {
+        var ahora = DateTime.UtcNow;
+
+        var frecuencias = await _db.Frecuencias
+            .AsNoTracking()
+            .Include(f => f.Cooperativa)
+            .Include(f => f.Ruta)
+                .ThenInclude(r => r.RutaParada)
+                    .ThenInclude(rp => rp.Lugar)
+            .Include(f => f.TarifasFrecuencia)
+            .Where(f => f.Destacada
+                        && f.Activa
+                        && f.Cooperativa.Activa
+                        && f.Ruta.Activa)
+            .ToListAsync(ct);
+
+        if (frecuencias.Count == 0)
+            return new List<FrecuenciaDestacadaDto>();
+
+        var ids = frecuencias.Select(f => f.Id).ToList();
+
+        var proximas = await _db.Viajes
+            .AsNoTracking()
+            .Where(v => ids.Contains(v.FrecuenciaId)
+                        && v.SalidaProgramada >= ahora
+                        && (v.Estado == "PROGRAMADO" || v.Estado == "ABIERTO"))
+            .GroupBy(v => v.FrecuenciaId)
+            .Select(g => new { FrecuenciaId = g.Key, Salida = g.Min(v => v.SalidaProgramada) })
+            .ToDictionaryAsync(x => x.FrecuenciaId, x => x.Salida, ct);
+
+        var resultado = new List<FrecuenciaDestacadaDto>();
+
+        foreach (var f in frecuencias)
+        {
+            if (!proximas.TryGetValue(f.Id, out var salida))
+                continue;
+
+            var paradas = f.Ruta.RutaParada.OrderBy(rp => rp.Orden).ToList();
+            var tarifas = f.TarifasFrecuencia.Where(t => t.Activa).ToList();
+
+            if (paradas.Count < 2 || tarifas.Count == 0)
+                continue;
+
+            // Tramo principal (primera a última parada); si no tiene tarifa, el más barato.
+            var principal = tarifas.FirstOrDefault(t =>
+                t.OrigenRutaParadaId == paradas.First().Id
+                && t.DestinoRutaParadaId == paradas.Last().Id);
+
+            var tramo = principal ?? tarifas.OrderBy(t => t.PrecioBase).First();
+
+            var origen = paradas.FirstOrDefault(p => p.Id == tramo.OrigenRutaParadaId);
+            var destino = paradas.FirstOrDefault(p => p.Id == tramo.DestinoRutaParadaId);
+
+            if (origen is null || destino is null)
+                continue;
+
+            resultado.Add(new FrecuenciaDestacadaDto
+            {
+                FrecuenciaId = f.Id,
+                Cooperativa = f.Cooperativa.Nombre,
+                LogoUrl = f.Cooperativa.LogoUrl,
+                RutaNombre = f.Ruta.Nombre,
+                OrigenLugarId = origen.LugarId,
+                OrigenNombre = origen.Lugar.Nombre,
+                DestinoLugarId = destino.LugarId,
+                DestinoNombre = destino.Lugar.Nombre,
+                ProximaSalida = salida,
+                PrecioDesde = tarifas.Min(t => t.PrecioBase)
+            });
+        }
+
+        return resultado
+            .OrderBy(r => r.ProximaSalida)
+            .Take(maximo)
+            .ToList();
+    }
 }
