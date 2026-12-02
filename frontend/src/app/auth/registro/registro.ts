@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -31,6 +31,7 @@ export class Registro {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   error = '';
   cargando = false;
@@ -101,6 +102,7 @@ export class Registro {
               },
               error: () => {
                 this.cargando = false;
+                this.cdr.markForCheck();
                 void this.router.navigate(['/login']);
               }
             });
@@ -111,17 +113,16 @@ export class Registro {
 
           if (error.status === 429) {
             this.error = 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
-            return;
-          }
-
-          if (error.status === 0) {
+          } else if (error.status === 0) {
             this.error = 'No se pudo conectar con el servidor.';
-            return;
+          } else {
+            this.error =
+              error.error?.message ??
+              'No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo.';
           }
 
-          this.error =
-            error.error?.message ??
-            'No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo.';
+          // Sin zone.js la vista no se actualiza sola tras una respuesta HTTP.
+          this.cdr.markForCheck();
         }
       });
   }
