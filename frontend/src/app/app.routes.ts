@@ -161,6 +161,18 @@ export const routes: Routes = [
       },
 
       {
+        path: 'gestion-unidades',
+
+        loadComponent: () =>
+          import(
+            './cooperativas/gestion-unidades/gestion-unidades'
+          )
+            .then(
+              m => m.GestionUnidades
+            )
+      },
+
+      {
         path: 'buses/nuevo',
 
         loadComponent: () =>

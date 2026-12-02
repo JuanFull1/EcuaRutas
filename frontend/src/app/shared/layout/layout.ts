@@ -175,29 +175,10 @@ export class Layout {
             },
 
             {
-              texto: 'Buses',
+              texto: 'Gestionar unidades',
               icono: 'bi-bus-front',
               ruta:
-                '/cooperativas/buses'
-            },
-
-            {
-              texto: 'Grupos',
-              icono: 'bi-collection',
-              ruta:
-                '/cooperativas/grupos'
-            },
-
-            {
-              texto: 'Plantillas',
-              icono: 'bi-grid-3x3-gap',
-              ruta:
-                '/cooperativas/plantillas'
-            },
-            {
-              texto: 'Tipos de asiento',
-              icono: 'bi-tags',
-              ruta: '/cooperativas/tipos-asiento'
+                '/cooperativas/gestion-unidades'
             },
 
             {

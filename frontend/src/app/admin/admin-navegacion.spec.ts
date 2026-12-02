@@ -228,7 +228,7 @@ describe('Integración de navegación administrativa', () => {
   });
 
   it.each([
-    { rol: 'COOPERATIVA', enlaces: ['/cooperativas/inicio', '/cooperativas/buses', '/viajes/hojas-ruta', '/viajes/lista'], textos: ['Plantillas', 'Rutas', 'Frecuencias'] },
+    { rol: 'COOPERATIVA', enlaces: ['/cooperativas/inicio', '/cooperativas/configuracion', '/cooperativas/gestion-unidades', '/cooperativas/gestion-transito', '/cooperativas/resoluciones-ant', '/cooperativas/frecuencias', '/cooperativas/tarifas', '/viajes/hojas-ruta', '/viajes/lista'], textos: ['Gestionar unidades', 'Gestionar tránsito', 'Tarifas'] },
     { rol: 'OFICINISTA', enlaces: ['/ventas/inicio', '/ventas/disponibilidad', '/ventas/gestion'], textos: ['Pagos', 'Comprobantes', 'Validación de pagos'] },
     { rol: 'CLIENTE', enlaces: ['/cliente/inicio', '/cliente/buscar-viajes', '/cliente/boletos', '/cliente/historial', '/cliente/notificaciones'], textos: [] },
     { rol: 'BUS', enlaces: ['/personal-bus/inicio'], textos: ['Validar boletos', 'Viajes', 'Historial'] }

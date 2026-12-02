@@ -1,0 +1,51 @@
+<main class="container-fluid px-0 gestion-unidades">
+  <section class="bg-white border rounded-4 p-4 mb-4">
+    <span class="badge text-bg-primary mb-3">Cooperativa</span>
+    <h1 class="h3 fw-bold">Gestionar unidades</h1>
+    <p class="text-secondary mb-0">
+      Administra los buses y la configuración de sus unidades.
+    </p>
+  </section>
+
+  <div class="row g-3">
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-unidades__card h-100" routerLink="/cooperativas/buses">
+        <div class="card-body">
+          <i class="bi bi-bus-front gestion-unidades__icon text-primary" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Buses</h2>
+          <p class="text-secondary mb-0">Consulta y administra los buses de la cooperativa.</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-unidades__card h-100" routerLink="/cooperativas/grupos">
+        <div class="card-body">
+          <i class="bi bi-collection gestion-unidades__icon text-warning" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Grupos</h2>
+          <p class="text-secondary mb-0">Organiza los grupos asociados a los buses.</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-unidades__card h-100" routerLink="/cooperativas/plantillas">
+        <div class="card-body">
+          <i class="bi bi-grid-3x3-gap gestion-unidades__icon text-success" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Plantillas</h2>
+          <p class="text-secondary mb-0">Administra las distribuciones de asientos disponibles.</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-unidades__card h-100" routerLink="/cooperativas/tipos-asiento">
+        <div class="card-body">
+          <i class="bi bi-tags gestion-unidades__icon text-danger" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Tipos de asiento</h2>
+          <p class="text-secondary mb-0">Configura los tipos de asiento que se usan en las plantillas.</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</main>
