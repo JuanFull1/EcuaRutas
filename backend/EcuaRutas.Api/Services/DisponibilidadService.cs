@@ -17,7 +17,8 @@ public class DisponibilidadService
     public async Task<DisponibilidadResponse?> ConsultarAsync(
         long viajeId,
         long origenRutaParadaId,
-        long destinoRutaParadaId)
+        long destinoRutaParadaId,
+        bool incluirOcupados = false)
     {
         var viaje = await _context.Viajes
             .Include(v => v.Frecuencia)
@@ -104,8 +105,9 @@ public class DisponibilidadService
                 .Where(
                     a =>
                         a.Activo &&
-                        !asientosOcupados
-                            .Contains(a.Id) &&
+                        (incluirOcupados ||
+                            !asientosOcupados
+                                .Contains(a.Id)) &&
                         a.TipoAsiento.Activo
                 )
                 .OrderBy(
@@ -160,7 +162,11 @@ public class DisponibilidadService
 
                             PrecioFinal =
                                 tarifa.PrecioBase +
-                                recargo
+                                recargo,
+
+                            Disponible =
+                                !asientosOcupados
+                                    .Contains(a.Id)
                         };
                     }
                 )
