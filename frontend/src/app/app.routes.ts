@@ -317,6 +317,18 @@ export const routes: Routes = [
       },
 
       {
+        path: 'gestion-transito',
+
+        loadComponent: () =>
+          import(
+            './cooperativas/gestion-transito/gestion-transito'
+          )
+            .then(
+              m => m.GestionTransito
+            )
+      },
+
+      {
         path: 'lugares',
 
         loadComponent: () =>

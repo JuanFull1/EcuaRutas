@@ -201,40 +201,9 @@ export class Layout {
             },
 
             {
-              texto: 'Lugares',
-              icono: 'bi-geo-alt',
-              ruta:
-                '/cooperativas/lugares'
-            },
-
-            {
-              texto: 'Rutas',
-              icono: 'bi-signpost-2',
-              ruta:
-                '/cooperativas/rutas'
-            },
-
-            {
-              texto: 'Paradas',
-              icono: 'bi-pin-map',
-              ruta:
-                '/cooperativas/paradas'
-            },
-
-            {
-              texto: 'Mapa de lugares',
-              icono: 'bi-map',
-              ruta:
-                '/cooperativas/mapas/lugares'
-            },
-
-            {
-              texto:
-                'Mapa de rutas y paradas',
-              icono:
-                'bi-signpost-split',
-              ruta:
-                '/cooperativas/mapas/rutas'
+              texto: 'Gestionar tránsito',
+              icono: 'bi-signpost-split',
+              ruta: '/cooperativas/gestion-transito'
             },
 
             {

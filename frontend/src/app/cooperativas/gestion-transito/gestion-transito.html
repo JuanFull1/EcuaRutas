@@ -1,0 +1,61 @@
+<main class="container-fluid px-0 gestion-transito">
+  <section class="bg-white border rounded-4 p-4 mb-4">
+    <span class="badge text-bg-primary mb-3">Cooperativa</span>
+    <h1 class="h3 fw-bold">Gestionar tránsito</h1>
+    <p class="text-secondary mb-0">
+      Administra los lugares, rutas y paradas de tu cooperativa.
+    </p>
+  </section>
+
+  <div class="row g-3">
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-transito__card h-100" routerLink="/cooperativas/lugares">
+        <div class="card-body">
+          <i class="bi bi-geo-alt gestion-transito__icon text-primary" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Lugares</h2>
+          <p class="text-secondary mb-0">Consulta y administra los lugares registrados.</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-transito__card h-100" routerLink="/cooperativas/rutas">
+        <div class="card-body">
+          <i class="bi bi-signpost-2 gestion-transito__icon text-warning" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Rutas</h2>
+          <p class="text-secondary mb-0">Gestiona las rutas de transporte de la cooperativa.</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-transito__card h-100" routerLink="/cooperativas/paradas">
+        <div class="card-body">
+          <i class="bi bi-pin-map gestion-transito__icon text-success" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Paradas</h2>
+          <p class="text-secondary mb-0">Organiza las paradas asociadas a cada ruta.</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-transito__card h-100" routerLink="/cooperativas/mapas/rutas">
+        <div class="card-body">
+          <i class="bi bi-signpost-split gestion-transito__icon text-danger" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Mapa de rutas y paradas</h2>
+          <p class="text-secondary mb-0">Explora en el mapa las rutas y sus paradas.</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+      <a class="card gestion-transito__card h-100" routerLink="/cooperativas/mapas/lugares">
+        <div class="card-body">
+          <i class="bi bi-map gestion-transito__icon text-info" aria-hidden="true"></i>
+          <h2 class="h5 fw-bold mt-3">Mapa de lugares</h2>
+          <p class="text-secondary mb-0">Ubica en el mapa los lugares registrados.</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</main>
