@@ -53,21 +53,35 @@
             <th>Salida</th>
             <th>Bus</th>
             <th>Frecuencia</th>
+            <th>Chófer</th>
             <th>Estado</th>
             <th class="text-end">Acciones</th>
           </tr>
         </thead>
         <tbody>
           @if (cargando()) {
-            <tr><td colspan="5" class="text-center py-4"><span class="spinner-border spinner-border-sm"></span> Cargando...</td></tr>
+            <tr><td colspan="6" class="text-center py-4"><span class="spinner-border spinner-border-sm"></span> Cargando...</td></tr>
           } @else if (viajes().length === 0) {
-            <tr><td colspan="5" class="text-center py-4 text-secondary">No hay viajes para los filtros indicados.</td></tr>
+            <tr><td colspan="6" class="text-center py-4 text-secondary">No hay viajes para los filtros indicados.</td></tr>
           } @else {
             @for (v of viajes(); track v.id) {
               <tr>
                 <td>{{ v.salidaProgramada | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td>{{ v.busId }}</td>
                 <td>{{ v.frecuenciaId }}</td>
+                <td>
+                  @if (v.estado === 'PROGRAMADO' || v.estado === 'ABIERTO') {
+                    <select class="form-select form-select-sm" aria-label="Chófer del viaje"
+                            (change)="asignarChofer(v, +$any($event.target).value)">
+                      <option value="0" [selected]="v.usuarioBusId === null" disabled>Sin asignar</option>
+                      @for (c of choferes(); track c.id) {
+                        <option [value]="c.id" [selected]="v.usuarioBusId === c.id">{{ c.nombres }} {{ c.apellidos }}</option>
+                      }
+                    </select>
+                  } @else {
+                    {{ nombreChofer(v.usuarioBusId) }}
+                  }
+                </td>
                 <td><span class="badge" [class]="v.estado === 'PROGRAMADO' ? 'text-bg-primary' : 'text-bg-secondary'">{{ v.estado }}</span></td>
                 <td class="text-end text-nowrap">
                   @if (v.estado === 'PROGRAMADO') {
