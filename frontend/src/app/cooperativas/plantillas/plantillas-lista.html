@@ -78,6 +78,9 @@
               <strong>{{ vista.asientos.length }}</strong> asientos ·
             }
             {{ plantilla.pisos === 1 ? '1 piso' : plantilla.pisos + ' pisos' }}
+            @if (plantilla.pisos > 1 && vistaDe(plantilla.id); as vista) {
+              (Piso 1: {{ asientosEnPiso(vista.asientos, 1) }} · Piso 2: {{ asientosEnPiso(vista.asientos, 2) }})
+            }
             @if (plantilla.tieneBanio) {
               · con baño
             }
