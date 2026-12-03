@@ -50,40 +50,12 @@
               <option value="2">2 pisos</option>
             </select>
           </div>
-          <div>
-            <label class="form-label" for="filas">Filas</label>
-            <input id="filas" type="number" class="form-control"
-                   min="1" [max]="maxFilas" [value]="filas()"
-                   (change)="cambiarFilas($any($event.target).value)" />
-          </div>
-          <div>
-            <label class="form-label" for="columnas">Columnas</label>
-            <input id="columnas" type="number" class="form-control"
-                   min="1" [max]="maxColumnas" [value]="columnas()"
-                   (change)="cambiarColumnas($any($event.target).value)" />
-          </div>
         </div>
 
         <div class="form-check form-switch mt-3">
           <input id="tieneBanio" type="checkbox" class="form-check-input"
                  role="switch" formControlName="tieneBanio" />
           <label class="form-check-label" for="tieneBanio">El bus tiene baño</label>
-        </div>
-
-        <div class="generador">
-          <label class="form-label" for="cantidad">Cantidad de asientos</label>
-          <div class="generador-fila">
-            <input id="cantidad" type="number" class="form-control"
-                   min="1" [max]="maxAsientos" [value]="cantidad()"
-                   (change)="cambiarCantidad($any($event.target).value)" />
-            <button type="button" class="btn btn-dark" (click)="generar()">
-              Generar 2 + 2
-            </button>
-          </div>
-          <button type="button" class="btn btn-link btn-sm text-danger px-0 mt-2"
-                  (click)="vaciar()">
-            Vaciar diseño
-          </button>
         </div>
 
         <p class="nota">
@@ -103,21 +75,58 @@
           }
         </div>
 
-        <div class="lienzo-bus">
-          <app-mapa-asientos
-            [pisos]="pisos()"
-            [filas]="filas()"
-            [columnas]="columnas()"
-            [asientos]="asientosMapa()"
-            [editable]="true"
-            [tieneBanio]="tieneBanio()"
-            [mostrarPrecio]="true"
-            [seleccionado]="seleccion()"
-            (celdaClick)="alHacerClic($event)"
-            (soltarTipo)="alSoltarTipo($event)"
-            (mover)="alMover($event)"
-          />
-        </div>
+        @if (pisos() > 1) {
+          <div class="pestanas" role="tablist" aria-label="Pisos del bus">
+            @for (piso of listaPisos(); track piso) {
+              <button type="button" role="tab" class="pestana"
+                      [class.activa]="pisoActivo() === piso"
+                      [attr.aria-selected]="pisoActivo() === piso"
+                      (click)="verPiso(piso)">
+                Piso {{ piso }} · {{ piso === 1 ? 'inferior' : 'superior' }}
+                <span class="pestana-total">{{ asientosEnPiso(piso) }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        @for (piso of listaPisos(); track piso) {
+          @if (piso === pisoActivo()) {
+          <section class="nivel" role="tabpanel" [attr.aria-label]="'Piso ' + piso">
+            <div class="nivel-controles">
+              <label>Filas
+                <input type="number" class="form-control form-control-sm" min="1" [max]="maxFilas"
+                       [value]="nivel(piso).filas" (change)="cambiarFilas(piso, $any($event.target).value)" />
+              </label>
+              <label>Columnas
+                <input type="number" class="form-control form-control-sm" min="1" [max]="maxColumnas"
+                       [value]="nivel(piso).columnas" (change)="cambiarColumnas(piso, $any($event.target).value)" />
+              </label>
+              <label>Cantidad de asientos
+                <input type="number" class="form-control form-control-sm" min="1" [max]="maxAsientos"
+                       [value]="nivel(piso).cantidad" (change)="cambiarCantidad(piso, $any($event.target).value)" />
+              </label>
+              <button type="button" class="btn btn-sm btn-light" (click)="generar(piso)">Generar 2 + 2</button>
+              <button type="button" class="btn btn-sm btn-outline-light" (click)="vaciar(piso)">Vaciar piso</button>
+            </div>
+
+            <div class="lienzo-bus">
+              <app-mapa-asientos
+                [pisos]="pisos()"
+                [soloPiso]="piso"
+                [filas]="nivel(piso).filas"
+                [columnas]="nivel(piso).columnas"
+                [asientos]="asientosMapa()"
+                [editable]="true"
+                [tieneBanio]="tieneBanio()"
+                [seleccionado]="seleccion()"
+                (celdaClick)="alHacerClic($event)"
+                (soltarTipo)="alSoltarTipo($event)"
+                (mover)="alMover($event)"
+              />
+            </div>
+          </section>
+          }
+        }
 
         <p class="lienzo-ayuda">
           Arrastra una ficha hasta una casilla, o haz clic en una casilla vacía.
@@ -148,21 +157,8 @@
                   {{ tipo.recargoPorcentaje > 0 ? '+' + tipo.recargoPorcentaje + '% sobre la tarifa' : 'Tarifa normal' }}
                 </small>
               </span>
-              <span class="ficha-precio">${{ precioDe(tipo.id).toFixed(2) }}</span>
             </div>
           }
-        </div>
-
-        <div class="precio-ejemplo">
-          <label class="form-label" for="precio">Precio base de ejemplo</label>
-          <div class="input-group">
-            <span class="input-group-text">$</span>
-            <input id="precio" type="number" class="form-control" min="0" step="0.5"
-                   [value]="precioEjemplo()" (input)="cambiarPrecio($any($event.target).value)" />
-          </div>
-          <p class="nota">
-            Solo sirve para previsualizar. El precio real sale de la tarifa de cada frecuencia.
-          </p>
         </div>
 
         <h2 class="panel-titulo mt-4">Asiento elegido</h2>
