@@ -489,8 +489,7 @@ public class CooperativasService
                     .CountAsync(
                         f =>
                             f.CooperativaId == id &&
-                            f.Destacada &&
-                            f.Activa
+                            f.Destacada
                     );
 
             if (request.CuposPublicidad.Value < usados)

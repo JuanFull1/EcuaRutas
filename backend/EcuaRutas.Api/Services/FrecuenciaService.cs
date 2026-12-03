@@ -93,6 +93,9 @@ public class FrecuenciaService : IFrecuenciaService
         actual.ResolucionAntId = propuesta.ResolucionAntId;
         actual.HoraSalida = propuesta.HoraSalida;
         actual.Codigo = propuesta.Codigo;
+        // Publicidad: una frecuencia inactiva nunca queda destacada, y al reactivarla
+        // vuelve sin destacar; la cooperativa debe destacarla de nuevo dentro de sus cupos.
+        if (!actual.Activa || !propuesta.Activa) actual.Destacada = false;
         actual.Activa = propuesta.Activa;
         await GuardarAsync(ct);
         await transaction.CommitAsync(ct);
@@ -107,6 +110,7 @@ public class FrecuenciaService : IFrecuenciaService
         var frecuencia = await BloquearAsync(id, ct);
         if (frecuencia is null) return false;
         frecuencia.Activa = false;
+        frecuencia.Destacada = false; // libera el cupo publicitario
         await GuardarAsync(ct);
         await transaction.CommitAsync(ct);
         return true;

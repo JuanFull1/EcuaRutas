@@ -8,3 +8,7 @@ ALTER TABLE cooperativas
 
 ALTER TABLE frecuencias
     ADD COLUMN IF NOT EXISTS destacada BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Limpieza de datos: una frecuencia inactiva no puede quedar destacada
+-- (evita superar los cupos al reactivarla). Es seguro ejecutarla más de una vez.
+UPDATE frecuencias SET destacada = FALSE WHERE activa = FALSE AND destacada = TRUE;

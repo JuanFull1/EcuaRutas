@@ -27,7 +27,7 @@ public class PublicidadService
 
         var ids = await _db.Frecuencias
             .AsNoTracking()
-            .Where(f => f.CooperativaId == cooperativaId && f.Destacada && f.Activa)
+            .Where(f => f.CooperativaId == cooperativaId && f.Destacada)
             .OrderBy(f => f.Id)
             .Select(f => f.Id)
             .ToListAsync(ct);
@@ -55,8 +55,11 @@ public class PublicidadService
             .SingleOrDefaultAsync(ct)
             ?? throw new RecursoNoEncontradoException("No se encontró la cooperativa.");
 
+        // Bloquea también la frecuencia: una baja o reactivación simultánea
+        // se atiende antes o después, nunca a la mitad.
         var frecuencia = await _db.Frecuencias
-            .FirstOrDefaultAsync(f => f.Id == frecuenciaId && f.CooperativaId == cooperativaId, ct)
+            .FromSqlInterpolated($"SELECT * FROM frecuencias WHERE id = {frecuenciaId} AND cooperativa_id = {cooperativaId} FOR UPDATE")
+            .SingleOrDefaultAsync(ct)
             ?? throw new RecursoNoEncontradoException("La frecuencia no existe.");
 
         if (destacada && !frecuencia.Destacada)
@@ -64,10 +67,11 @@ public class PublicidadService
             if (!frecuencia.Activa)
                 throw new ReglaNegocioException(400, "Solo se pueden destacar frecuencias activas.");
 
+            // Cuenta todas las destacadas, estén activas o no: así un dato
+            // inconsistente nunca libera cupos de más.
             var usados = await _db.Frecuencias.CountAsync(
                 f => f.CooperativaId == cooperativaId
                      && f.Destacada
-                     && f.Activa
                      && f.Id != frecuenciaId,
                 ct);
 
@@ -135,6 +139,7 @@ public class PublicidadService
                 continue;
 
             // Tramo principal (primera a última parada); si no tiene tarifa, el más barato.
+            // El precio mostrado es el de ese mismo tramo (origen y destino de la tarjeta).
             var principal = tarifas.FirstOrDefault(t =>
                 t.OrigenRutaParadaId == paradas.First().Id
                 && t.DestinoRutaParadaId == paradas.Last().Id);
@@ -158,7 +163,7 @@ public class PublicidadService
                 DestinoLugarId = destino.LugarId,
                 DestinoNombre = destino.Lugar.Nombre,
                 ProximaSalida = salida,
-                PrecioDesde = tarifas.Min(t => t.PrecioBase)
+                PrecioDesde = tramo.PrecioBase
             });
         }
 
