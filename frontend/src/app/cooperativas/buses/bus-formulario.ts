@@ -36,6 +36,10 @@ export class BusFormulario implements OnInit {
   readonly errorPlantillas = signal<string | null>(null);
   /** Plantilla que el bus ya tiene asignada al abrir el formulario. */
   readonly plantillaActual = signal<number | null>(null);
+  readonly gruposCargados = signal(false);
+  readonly plantillasCargadas = signal(false);
+  /** Asientos de la plantilla elegida, contados por piso. */
+  readonly asientosPorPiso = signal<{ piso: number; total: number }[] | null>(null);
   readonly guardando = signal(false);
   readonly errorGuardar = signal<string | null>(null);
   readonly busId = signal<number | null>(null);
@@ -68,7 +72,45 @@ export class BusFormulario implements OnInit {
     return /^https?:\/\//i.test(url) ? url : '';
   });
 
+  /** Prerrequisitos que faltan para registrar una unidad nueva. */
+  readonly faltantes = computed(() => {
+    if (this.esEdicion()) return [];
+    const lista: { texto: string; ruta: string }[] = [];
+    if (this.gruposCargados() && this.grupos().length === 0) {
+      lista.push({ texto: 'un grupo de buses', ruta: '/cooperativas/grupos/nuevo' });
+    }
+    if (this.plantillasCargadas() && this.plantillas().length === 0) {
+      lista.push({ texto: 'una plantilla de asientos', ruta: '/cooperativas/plantillas/nueva' });
+    }
+    return lista;
+  });
+
+  /** Al registrar, el formulario aparece solo si ya existen grupo y plantilla. */
+  readonly mostrarFormulario = computed(() =>
+    this.esEdicion() || (
+      this.faltantes().length === 0 &&
+      (this.gruposCargados() || this.errorGrupos() !== null) &&
+      (this.plantillasCargadas() || this.errorPlantillas() !== null)
+    ));
+
+  /** Todavía se está comprobando si existen los prerrequisitos. */
+  readonly comprobando = computed(() =>
+    !this.mostrarFormulario() && this.faltantes().length === 0);
+
+  /** La plantilla elegida tiene algún piso sin asientos. */
+  readonly plantillaIncompleta = computed(() =>
+    this.asientosPorPiso()?.some(p => p.total === 0) ?? false);
+
+  /** Valores guardados del bus que se edita. */
+  private original: { pisos: number; capacidad: number } | null = null;
+
   ngOnInit(): void {
+    if (!this.route.snapshot.paramMap.get('id')) {
+      // Al registrar, el grupo y la plantilla son obligatorios.
+      this.form.controls.grupoBusId.addValidators(Validators.required);
+      this.form.controls.plantillaId.addValidators(Validators.required);
+    }
+    this.form.controls.plantillaId.valueChanges.subscribe(id => this.aplicarPlantilla(id));
     this.cargarGrupos();
     this.cargarPlantillas();
     this.cargarBusSiEdita();
@@ -80,6 +122,10 @@ export class BusFormulario implements OnInit {
   }
 
   guardar(): void {
+    if (this.faltantes().length > 0 || this.plantillaIncompleta()) {
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -97,6 +143,7 @@ export class BusFormulario implements OnInit {
     const request: CrearBusRequest = {
       cooperativaId,
       grupoBusId: v.grupoBusId,
+      plantillaId: v.plantillaId,
       numeroInterno: (v.numeroInterno ?? '').trim(),
       placa: (v.placa ?? '').trim(),
       color: this.texto(v.color),
@@ -115,9 +162,13 @@ export class BusFormulario implements OnInit {
 
     const id = this.busId();
     const plantillaId = v.plantillaId;
+    const cambiaPlantilla = id !== null && plantillaId != null && plantillaId !== this.plantillaActual();
+    // Al editar un bus con plantilla se conservan sus pisos y capacidad;
+    // si la plantilla cambia, el servidor los actualiza al asignarla.
+    const datos = plantillaId != null && this.original ? { ...request, ...this.original } : request;
     const peticion$ = id === null
       ? this.busService.crear(request)
-      : this.busService.actualizar(id, this.aActualizar(request, v.estado ?? 'ACTIVO'));
+      : this.busService.actualizar(id, this.aActualizar(datos, v.estado ?? 'ACTIVO'));
 
     let busGuardado = false;
 
@@ -128,7 +179,8 @@ export class BusFormulario implements OnInit {
           // Si falla la plantilla, un nuevo intento actualiza este bus en vez de crear otro.
           this.busId.set(bus.id);
 
-          return plantillaId != null && plantillaId !== this.plantillaActual()
+          // Al crear, el servidor ya copia los asientos de la plantilla.
+          return cambiaPlantilla
             ? this.plantillaService.asignarABus(bus.id, plantillaId).pipe(map(() => bus))
             : of(bus);
         })
@@ -163,6 +215,9 @@ export class BusFormulario implements OnInit {
 
     this.busService.obtener(id).subscribe({
       next: bus => {
+        this.original = { pisos: bus.pisos, capacidad: bus.capacidad };
+        // Antes del resto: al fijar la plantilla se cargan sus pisos y asientos.
+        this.plantillaActual.set(bus.plantillaId);
         this.form.patchValue({
           numeroInterno: bus.numeroInterno,
           placa: bus.placa,
@@ -179,7 +234,6 @@ export class BusFormulario implements OnInit {
           fotoUrl: bus.fotoUrl ?? '',
           estado: bus.estado
         });
-        this.plantillaActual.set(bus.plantillaId);
         this.cargandoBus.set(false);
       },
       error: (e: HttpErrorResponse) => {
@@ -192,6 +246,46 @@ export class BusFormulario implements OnInit {
               : 'No se pudo cargar el bus. Inténtalo de nuevo.'
         );
       }
+    });
+  }
+
+  // Con plantilla, los pisos y la capacidad salen de ella y no se editan a mano.
+  private aplicarPlantilla(id: number | null): void {
+    this.asientosPorPiso.set(null);
+    const { pisos, capacidad } = this.form.controls;
+
+    if (id == null) {
+      pisos.enable();
+      capacidad.enable();
+      return;
+    }
+
+    pisos.disable();
+    capacidad.disable();
+    if (id === this.plantillaActual() && this.original) {
+      pisos.setValue(this.original.pisos);
+      capacidad.setValue(this.original.capacidad);
+    }
+
+    this.plantillaService.obtener(id).pipe(
+      switchMap(plantilla => this.plantillaService.obtenerDisposicion(id).pipe(
+        map(asientos => ({ plantilla, asientos: asientos.filter(a => a.activo) }))
+      ))
+    ).subscribe({
+      next: ({ plantilla, asientos }) => {
+        // Se ignora la respuesta si entre tanto se eligió otra plantilla.
+        if (this.form.controls.plantillaId.value !== id) return;
+        const porPiso = Array.from({ length: plantilla.pisos }, (_, i) => ({
+          piso: i + 1,
+          total: asientos.filter(a => a.piso === i + 1).length
+        }));
+        this.asientosPorPiso.set(porPiso);
+        // La plantilla que el bus ya tenía no pisa los datos guardados.
+        if (id === this.plantillaActual()) return;
+        pisos.setValue(plantilla.pisos);
+        capacidad.setValue(asientos.length);
+      },
+      error: () => this.errorPlantillas.set('No se pudo cargar la plantilla seleccionada.')
     });
   }
 
@@ -252,7 +346,10 @@ export class BusFormulario implements OnInit {
     }
 
     this.plantillaService.listar(cooperativaId).subscribe({
-      next: plantillas => this.plantillas.set(plantillas.filter(p => p.activa)),
+      next: plantillas => {
+        this.plantillas.set(plantillas.filter(p => p.activa));
+        this.plantillasCargadas.set(true);
+      },
       error: () =>
         this.errorPlantillas.set('No se pudieron cargar las plantillas de asientos.')
     });
@@ -267,7 +364,10 @@ export class BusFormulario implements OnInit {
     }
 
     this.grupoBusService.listar(cooperativaId).subscribe({
-      next: grupos => this.grupos.set(grupos.filter(g => g.activo)),
+      next: grupos => {
+        this.grupos.set(grupos.filter(g => g.activo));
+        this.gruposCargados.set(true);
+      },
       error: () =>
         this.errorGrupos.set('No se pudieron cargar los grupos de buses.')
     });
