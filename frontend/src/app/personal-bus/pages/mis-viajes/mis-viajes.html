@@ -1,0 +1,37 @@
+<div class="container-fluid px-0">
+  <h1 class="h4 fw-bold mb-3">{{ modoValidar ? 'Validar boletos' : 'Mis viajes asignados' }}</h1>
+
+  @if (modoValidar && !cargando()) {
+    <div class="alert alert-info">
+      Para validar boletos, entra al viaje e inícialo.
+    </div>
+  }
+  @if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+
+  @if (cargando()) {
+    <p class="text-secondary"><span class="spinner-border spinner-border-sm"></span> Cargando...</p>
+  } @else if (!error() && viajes().length === 0) {
+    <p class="text-secondary">No tienes viajes pendientes asignados.</p>
+  }
+
+  <div class="row g-3">
+    @for (v of viajes(); track v.viajeId) {
+      <div class="col-12 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between gap-2">
+              <h2 class="h6 fw-bold">{{ v.origen }} → {{ v.destino }}</h2>
+              <span class="badge text-bg-secondary align-self-start">{{ v.estado }}</span>
+            </div>
+            <p class="mb-1">Salida: {{ v.salidaProgramada | date: 'dd/MM/yyyy HH:mm' }}</p>
+            <p class="mb-1">Frecuencia: {{ v.frecuenciaCodigo || v.frecuenciaId }} ({{ v.horaSalida.slice(0, 5) }})</p>
+            <p class="mb-3">Bus {{ v.numeroInterno }} · {{ v.placa }}</p>
+            <a [routerLink]="['/personal-bus/viajes', v.viajeId]" class="btn btn-sm btn-primary">
+              Hoja de ruta
+            </a>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
