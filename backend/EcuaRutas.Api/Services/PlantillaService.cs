@@ -254,7 +254,9 @@ public class PlantillaService : IPlantillaService
         // Los asientos que ya tienen ventas o reservas no se pueden reemplazar.
         var idsAnteriores = anteriores.Select(a => a.Id).ToList();
         var conVentas = idsAnteriores.Count > 0
-            && await _db.VentaAsientos.AnyAsync(v => idsAnteriores.Contains(v.AsientoBusId), ct);
+            && await _db.VentaAsientos.AnyAsync(v =>
+                idsAnteriores.Contains(v.AsientoBusId)
+                && EstadosVenta.Activos.Contains(v.Venta.Estado), ct);
 
         if (conVentas)
             throw new ConflictoException(

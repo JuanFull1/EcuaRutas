@@ -10,8 +10,8 @@ namespace EcuaRutas.Api.Controllers;
 [Authorize(Roles = RolesLectura)]
 public class HojasRutaController : ControllerBase
 {
-    private const string RolesLectura = "COOPERATIVA,OFICINISTA";
-    private const string RolesEscritura = "COOPERATIVA";
+    private const string RolesLectura = "ADMIN,COOPERATIVA,OFICINISTA";
+    private const string RolesEscritura = "ADMIN,COOPERATIVA";
 
     private readonly IHojaRutaService _service;
 
@@ -23,6 +23,12 @@ public class HojasRutaController : ControllerBase
         CancellationToken ct)
         => Ejecutar(async () =>
             Ok(await _service.ListarAsync(User.ObtenerCooperativaContexto(), grupoBusId, desde, hasta, ct)));
+
+    [HttpGet("unidades")]
+    public Task<IActionResult> ObtenerUnidades(
+        [FromQuery] long grupoBusId, [FromQuery] DateOnly fecha, CancellationToken ct)
+        => Ejecutar(async () =>
+            Ok(await _service.ObtenerUnidadesAsync(grupoBusId, fecha, User.ObtenerCooperativaContexto(), ct)));
 
     [HttpGet("{id:long}")]
     public Task<IActionResult> Obtener(long id, CancellationToken ct)
@@ -47,24 +53,17 @@ public class HojasRutaController : ControllerBase
             return StatusCode(StatusCodes.Status201Created, hojas);
         });
 
-    [HttpPost("{id:long}/publicar")]
+    [HttpPut("{id:long}/detalles")]
     [Authorize(Roles = RolesEscritura)]
-    public Task<IActionResult> Publicar(long id, CancellationToken ct)
+    public Task<IActionResult> ActualizarDetalles(long id, ActualizarDetallesHojaRutaDto dto, CancellationToken ct)
         => Ejecutar(async () =>
-            Ok(await _service.PublicarAsync(id, User.ObtenerCooperativaContexto(), ct)));
+            Ok(await _service.ActualizarDetallesAsync(id, dto.Detalles, User.ObtenerCooperativaContexto(), ct)));
 
     [HttpPost("{id:long}/cerrar")]
     [Authorize(Roles = RolesEscritura)]
     public Task<IActionResult> Cerrar(long id, CancellationToken ct)
         => Ejecutar(async () =>
             Ok(await _service.CerrarAsync(id, User.ObtenerCooperativaContexto(), ct)));
-
-    [HttpPost("{id:long}/detalles/{detalleId:long}/sustituir-bus")]
-    [Authorize(Roles = RolesEscritura)]
-    public Task<IActionResult> SustituirBus(long id, long detalleId, SustituirBusDto dto, CancellationToken ct)
-        => Ejecutar(async () =>
-            Ok(await _service.SustituirBusAsync(id, detalleId, dto, User.ObtenerCooperativaContexto(), ct)));
-
     private async Task<IActionResult> Ejecutar(Func<Task<IActionResult>> accion)
     {
         try

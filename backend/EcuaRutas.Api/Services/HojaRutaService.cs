@@ -2,359 +2,435 @@ using EcuaRutas.Api.Data;
 using EcuaRutas.Api.DTOs.HojasRuta;
 using EcuaRutas.Api.Models;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace EcuaRutas.Api.Services;
 
 public class HojaRutaService : IHojaRutaService
 {
     private readonly EcuaRutasDbContext _db;
+    private readonly IViajeService _viajes;
 
-    public HojaRutaService(EcuaRutasDbContext db) => _db = db;
+    public HojaRutaService(EcuaRutasDbContext db, IViajeService viajes)
+    {
+        _db = db;
+        _viajes = viajes;
+    }
+
+    public async Task<IReadOnlyList<HojaRutaDto>> ListarAsync(
+        long? cooperativaContexto, long? grupoBusId, DateOnly? desde, DateOnly? hasta, CancellationToken ct = default)
+    {
+        if (desde.HasValue && hasta.HasValue && hasta < desde)
+            throw new ReglaNegocioException(400, "La fecha final no puede ser anterior a la inicial.");
+
+        var consulta = IncluirHoja(_db.HojasRuta.AsNoTracking());
+
+        if (cooperativaContexto.HasValue)
+            consulta = consulta.Where(h => h.CooperativaId == cooperativaContexto.Value);
+
+        if (grupoBusId.HasValue)
+            consulta = consulta.Where(h => h.GrupoBusId == grupoBusId.Value);
+
+        if (desde.HasValue)
+            consulta = consulta.Where(h => h.Fecha >= desde.Value);
+
+        if (hasta.HasValue)
+            consulta = consulta.Where(h => h.Fecha <= hasta.Value);
+
+        var hojas = await consulta.OrderBy(h => h.Fecha).ToListAsync(ct);
+        return hojas.Select(MapearHoja).ToList();
+    }
+
+    public async Task<HojaRutaDto> ObtenerPorIdAsync(
+        long id, long? cooperativaContexto, CancellationToken ct = default)
+    {
+        var hoja = await IncluirHoja(_db.HojasRuta.AsNoTracking())
+            .FirstOrDefaultAsync(h => h.Id == id, ct)
+            ?? throw new ReglaNegocioException(404, "La hoja de ruta no existe.");
+
+        ValidarCooperativa(hoja, cooperativaContexto);
+        return MapearHoja(hoja);
+    }
+
+    public async Task<IReadOnlyList<UnidadDisponibilidadDto>> ObtenerUnidadesAsync(
+        long grupoBusId, DateOnly fecha, long? cooperativaContexto, CancellationToken ct = default)
+    {
+        var grupo = await ObtenerGrupoAsync(grupoBusId, cooperativaContexto, ct);
+        var flota = await CargarFlotaAsync(grupo.Id, ct);
+
+        var asignados = (await _db.HojaRutaDetalles.AsNoTracking()
+                .Where(d => d.HojaRuta.GrupoBusId == grupo.Id && d.HojaRuta.Fecha == fecha)
+                .Select(d => d.BusId)
+                .ToListAsync(ct))
+            .ToHashSet();
+
+        return flota
+            .Select(b => new UnidadDisponibilidadDto(
+                b.Id,
+                b.NumeroInterno,
+                asignados.Contains(b.Id) ? "ASIGNADA" : "DISPONIBLE"))
+            .ToList();
+    }
 
     public async Task<HojaRutaDto> CrearManualAsync(
         CrearHojaRutaManualDto dto, long? cooperativaContexto, CancellationToken ct = default)
     {
-        ValidarEntradaManual(dto);
-        var cooperativaId = ResolverCooperativa(cooperativaContexto, dto.CooperativaId);
-        var fecha = dto.Fecha!.Value;
-        var horas = await ValidarReferenciasManualAsync(cooperativaId, dto, ct);
+        var fecha = dto.Fecha ?? throw new ReglaNegocioException(400, "La fecha es obligatoria.");
+        var grupo = await ObtenerGrupoAsync(dto.GrupoBusId, cooperativaContexto, ct);
+        var flota = await CargarFlotaAsync(grupo.Id, ct);
+        var frecuencias = await CargarFrecuenciasActivasAsync(grupo.CooperativaId, ct);
 
-        if (await _db.HojasRuta.AnyAsync(h => h.GrupoBusId == dto.GrupoBusId && h.Fecha == fecha, ct))
-            throw new ReglaNegocioException(409, "Ya existe una hoja de ruta para ese grupo y fecha.");
+        var errores = HojaRutaValidador.Validar(
+            dto.Detalles,
+            flota.ToDictionary(b => b.Id),
+            frecuencias.Keys.ToHashSet());
 
-        var hoja = new HojasRutum
-        {
-            CooperativaId = cooperativaId,
-            GrupoBusId = dto.GrupoBusId,
-            Fecha = fecha,
-            ModoGeneracion = ModosGeneracion.Manual,
-            Estado = EstadosHojaRuta.Borrador,
-            HojaRutaDetalles = dto.Detalles.Select(d => new HojaRutaDetalle
-            {
-                BusId = d.BusId,
-                FrecuenciaId = d.FrecuenciaId,
-                TipoAsignacion = d.TipoAsignacion,
-                OrdenDia = d.OrdenDia,
-                HoraProgramada = ResolverHora(d.HoraProgramada, d.FrecuenciaId, horas),
-                Observacion = d.Observacion
-            }).ToList()
-        };
+        if (errores.Count > 0)
+            throw new ReglaNegocioException(400, string.Join(" ", errores));
 
+        await ValidarFechaLibreAsync(grupo.Id, fecha, ct);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        var hoja = CrearHoja(grupo, fecha, ModosGeneracion.Manual, dto.Detalles, frecuencias);
         _db.HojasRuta.Add(hoja);
-        await GuardarCambiosAsync(ct);
-        return MapearADto(hoja);
+        await _db.SaveChangesAsync(ct);
+        await GenerarViajesPendientesAsync(hoja.Id, cooperativaContexto, ct);
+        await tx.CommitAsync(ct);
+
+        return await ObtenerPorIdAsync(hoja.Id, cooperativaContexto, ct);
     }
-
-    private const int MaxDiasGeneracion = 31;
-
-    private static int Mod(int a, int n) => ((a % n) + n) % n;
 
     public async Task<IReadOnlyList<HojaRutaDto>> GenerarAutomaticaAsync(
         GenerarHojasRutaAutomaticaDto dto, long? cooperativaContexto, CancellationToken ct = default)
     {
-        if (dto.FechaInicio is null || dto.FechaInicio.Value == default
-            || dto.FechaFin is null || dto.FechaFin.Value == default)
-            throw new ReglaNegocioException(400, "Las fechas de inicio y fin no son válidas.");
+        var inicio = dto.FechaInicio ?? throw new ReglaNegocioException(400, "La fecha de inicio es obligatoria.");
+        var fin = dto.FechaFin ?? throw new ReglaNegocioException(400, "La fecha de fin es obligatoria.");
 
-        var inicio = dto.FechaInicio.Value;
-        var fin = dto.FechaFin.Value;
         if (fin < inicio)
-            throw new ReglaNegocioException(400, "La fecha de fin no puede ser anterior a la de inicio.");
-        if (fin.DayNumber - inicio.DayNumber + 1 > MaxDiasGeneracion)
-            throw new ReglaNegocioException(400, $"El rango no puede superar {MaxDiasGeneracion} días.");
+            throw new ReglaNegocioException(400, "La fecha final no puede ser anterior a la inicial.");
 
-        if (dto.Frecuencias is null || dto.Frecuencias.Count == 0)
-            throw new ReglaNegocioException(400, "Debe indicar al menos una frecuencia.");
-        var frecIds = dto.Frecuencias.Select(f => f.FrecuenciaId).ToList();
-        if (frecIds.Distinct().Count() != frecIds.Count)
-            throw new ReglaNegocioException(400, "Hay frecuencias repetidas.");
+        var dias = fin.DayNumber - inicio.DayNumber + 1;
+        if (dias > ReglasHojaRuta.MaxDiasRango)
+            throw new ReglaNegocioException(400, $"El rango admite máximo {ReglasHojaRuta.MaxDiasRango} días.");
 
-        var cooperativaId = ResolverCooperativa(cooperativaContexto, dto.CooperativaId);
-        await ValidarGrupoAsync(cooperativaId, dto.GrupoBusId, ct);
-
-        var busIds = await _db.Buses.AsNoTracking()
-            .Where(b => b.CooperativaId == cooperativaId
-                && b.GrupoBusId == dto.GrupoBusId
-                && b.Estado == EstadosBus.Activo)
-            .OrderBy(b => b.Id)
-            .Select(b => b.Id)
-            .ToListAsync(ct);
-        if (busIds.Count == 0)
-            throw new ReglaNegocioException(400, "El grupo no tiene buses ACTIVOS.");
-        if (frecIds.Count > busIds.Count)
+        var grupo = await ObtenerGrupoAsync(dto.GrupoBusId, cooperativaContexto, ct);
+        var flota = await CargarFlotaAsync(grupo.Id, ct);
+        var frecuenciasActivas = await CargarFrecuenciasActivasAsync(grupo.CooperativaId, ct);
+        var periodoEsperado = Math.Max(
+            flota.Count,
+            frecuenciasActivas.Count + ReglasHojaRuta.ParadasMinimas);
+        if (dias != periodoEsperado)
             throw new ReglaNegocioException(400,
-                $"Hay {frecIds.Count} frecuencias y solo {busIds.Count} buses activos en el grupo.");
+                $"El periodo debe incluir {periodoEsperado} días para completar el ciclo del grupo.");
 
-        var horas = await ObtenerHorasFrecuenciasAsync(cooperativaId, frecIds, ct);
+        if (dto.Frecuencias.Select(f => f.FrecuenciaId).Distinct().Count() != dto.Frecuencias.Count)
+            throw new ReglaNegocioException(400, "Una frecuencia aparece repetida en la selección.");
 
-        var existentes = await _db.HojasRuta.AsNoTracking()
-            .Where(h => h.GrupoBusId == dto.GrupoBusId && h.Fecha >= inicio && h.Fecha <= fin)
+        if (dto.Frecuencias.Any(f => !frecuenciasActivas.ContainsKey(f.FrecuenciaId)))
+            throw new ReglaNegocioException(400, "Una de las frecuencias no existe o está inactiva.");
+        if (!dto.Frecuencias.Select(f => f.FrecuenciaId).ToHashSet().SetEquals(frecuenciasActivas.Keys))
+            throw new ReglaNegocioException(400, "La planificación debe incluir todas las frecuencias activas.");
+
+        var elegidas = dto.Frecuencias
+            .Select(f => (f.FrecuenciaId, Hora: f.HoraProgramada ?? frecuenciasActivas[f.FrecuenciaId]))
+            .OrderBy(f => f.Hora)
+            .ToList();
+
+        var ocupadas = await _db.HojasRuta.AsNoTracking()
+            .Where(h => h.GrupoBusId == grupo.Id && h.Fecha >= inicio && h.Fecha <= fin)
             .OrderBy(h => h.Fecha)
             .Select(h => h.Fecha)
             .ToListAsync(ct);
-        if (existentes.Count > 0)
-            throw new ReglaNegocioException(409,
-                "Ya existen hojas de ruta para ese grupo en: "
-                + string.Join(", ", existentes.Select(f => f.ToString("yyyy-MM-dd"))) + ".");
 
+        if (ocupadas.Count > 0)
+            throw new ReglaNegocioException(409,
+                $"Ya existen hojas para {ocupadas.Count} día(s) del rango, empezando el {ocupadas[0]:dd/MM/yyyy}.");
+
+        var flotaDict = flota.ToDictionary(b => b.Id);
+        var frecuenciasSet = frecuenciasActivas.Keys.ToHashSet();
         var hojas = new List<HojasRutum>();
-        for (var fecha = inicio; fecha <= fin; fecha = fecha.AddDays(1))
+        var errores = new List<string>();
+
+        for (var i = 0; i < dias; i++)
         {
-            var detalles = new List<HojaRutaDetalle>();
-            for (var slot = 0; slot < busIds.Count; slot++)
+            var fecha = inicio.AddDays(i);
+            var resultado = HojaRutaPlanificador.Generar(i, fecha, flota, elegidas);
+
+            if (resultado.Error is not null)
             {
-                var busId = busIds[Mod(slot - fecha.DayNumber, busIds.Count)];
-                if (slot < dto.Frecuencias.Count)
-                {
-                    var fp = dto.Frecuencias[slot];
-                    detalles.Add(new HojaRutaDetalle
-                    {
-                        BusId = busId,
-                        FrecuenciaId = fp.FrecuenciaId,
-                        TipoAsignacion = TiposAsignacion.Servicio,
-                        OrdenDia = slot + 1,
-                        HoraProgramada = fp.HoraProgramada ?? horas[fp.FrecuenciaId]
-                    });
-                }
-                else
-                {
-                    detalles.Add(new HojaRutaDetalle
-                    {
-                        BusId = busId,
-                        TipoAsignacion = TiposAsignacion.Parada,
-                        OrdenDia = slot + 1,
-                        Observacion = "Bus de retén (día de parada)"
-                    });
-                }
+                errores.Add(resultado.Error);
+                continue;
             }
 
-            hojas.Add(new HojasRutum
+            var validacion = HojaRutaValidador.Validar(
+                resultado.Detalles, flotaDict, frecuenciasSet);
+
+            if (validacion.Count > 0)
             {
-                CooperativaId = cooperativaId,
-                GrupoBusId = dto.GrupoBusId,
-                Fecha = fecha,
-                ModoGeneracion = ModosGeneracion.Automatica,
-                Estado = EstadosHojaRuta.Borrador,
-                HojaRutaDetalles = detalles
-            });
+                errores.AddRange(validacion.Select(v => $"{fecha:dd/MM}: {v}"));
+                continue;
+            }
+
+            hojas.Add(CrearHoja(grupo, fecha, ModosGeneracion.Automatica, resultado.Detalles, frecuenciasActivas));
         }
 
-        _db.HojasRuta.AddRange(hojas);
-        await GuardarCambiosAsync(ct);
-        return hojas.Select(MapearADto).ToList();
+        if (errores.Count > 0)
+            throw new ReglaNegocioException(400, string.Join(" ", errores.Take(5)));
+
+        await using (var tx = await _db.Database.BeginTransactionAsync(ct))
+        {
+            _db.HojasRuta.AddRange(hojas);
+            await _db.SaveChangesAsync(ct);
+            foreach (var hoja in hojas)
+                await GenerarViajesPendientesAsync(hoja.Id, cooperativaContexto, ct);
+            await tx.CommitAsync(ct);
+        }
+
+        return await ListarAsync(cooperativaContexto, grupo.Id, inicio, fin, ct);
     }
 
-    public async Task<IReadOnlyList<HojaRutaResumenDto>> ListarAsync(
-        long? cooperativaContexto, long? grupoBusId, DateOnly? desde, DateOnly? hasta, CancellationToken ct = default)
+    public async Task<HojaRutaDto> ActualizarDetallesAsync(
+        long id, IReadOnlyList<DetalleHojaRutaManualDto> detalles, long? cooperativaContexto, CancellationToken ct = default)
     {
-        if (desde is not null && hasta is not null && hasta.Value < desde.Value)
-            throw new ReglaNegocioException(400, "El rango de fechas no es válido.");
+        var hoja = await _db.HojasRuta
+            .Include(h => h.HojaRutaDetalles)
+                .ThenInclude(d => d.Viaje)
+            .FirstOrDefaultAsync(h => h.Id == id, ct)
+            ?? throw new ReglaNegocioException(404, "La hoja de ruta no existe.");
 
-        var q = _db.HojasRuta.AsNoTracking().Include(h => h.HojaRutaDetalles).AsQueryable();
-        if (cooperativaContexto is not null) q = q.Where(h => h.CooperativaId == cooperativaContexto);
-        if (grupoBusId is not null) q = q.Where(h => h.GrupoBusId == grupoBusId);
-        if (desde is not null) q = q.Where(h => h.Fecha >= desde.Value);
-        if (hasta is not null) q = q.Where(h => h.Fecha <= hasta.Value);
+        ValidarCooperativa(hoja, cooperativaContexto);
 
-        var hojas = await q.OrderByDescending(h => h.Fecha).ThenBy(h => h.GrupoBusId).ToListAsync(ct);
-        return hojas.Select(MapearAResumen).ToList();
-    }
+        if (hoja.Estado == EstadosHojaRuta.Cerrada)
+            throw new ReglaNegocioException(409, "La hoja está cerrada y no se puede modificar.");
 
-    public async Task<HojaRutaDto> PublicarAsync(
-        long id, long? cooperativaContexto, CancellationToken ct = default)
-    {
-        var hoja = await CargarHojaAsync(id, cooperativaContexto, ct);
-        if (hoja.Estado != EstadosHojaRuta.Borrador)
+        var idsViajes = hoja.HojaRutaDetalles
+            .Where(d => d.Viaje != null)
+            .Select(d => d.Viaje!.Id)
+            .ToList();
+        var tieneVentasActivas = idsViajes.Count > 0
+            && await _db.VentaAsientos.AnyAsync(
+                va => idsViajes.Contains(va.ViajeId) && EstadosVenta.Activos.Contains(va.Venta.Estado), ct);
+
+        if (tieneVentasActivas)
             throw new ReglaNegocioException(409,
-                $"Solo una hoja en BORRADOR puede publicarse (estado actual: {hoja.Estado}).");
-        if (!hoja.HojaRutaDetalles.Any(d => d.TipoAsignacion == TiposAsignacion.Servicio))
-            throw new ReglaNegocioException(400, "La hoja debe tener al menos un servicio para publicarse.");
+                "La hoja tiene boletos vendidos o reservados; no se puede modificar.");
 
-        hoja.Estado = EstadosHojaRuta.Publicada;
-        await GuardarCambiosAsync(ct);
-        return MapearADto(hoja);
+        var flota = await CargarFlotaAsync(hoja.GrupoBusId, ct);
+        var frecuencias = await CargarFrecuenciasActivasAsync(hoja.CooperativaId, ct);
+
+        var errores = HojaRutaValidador.Validar(
+            detalles,
+            flota.ToDictionary(b => b.Id),
+            frecuencias.Keys.ToHashSet());
+
+        if (errores.Count > 0)
+            throw new ReglaNegocioException(400, string.Join(" ", errores));
+
+        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        var existentes = hoja.HojaRutaDetalles.ToList();
+        // Evita colisiones transitorias con el índice único durante intercambios.
+        var ordenesEnUso = existentes.Select(d => d.OrdenDia).ToHashSet();
+        var ordenTemporal = int.MaxValue;
+        var ordenesTemporales = new List<int>(existentes.Count);
+        while (ordenesTemporales.Count < existentes.Count)
+        {
+            if (!ordenesEnUso.Contains(ordenTemporal))
+                ordenesTemporales.Add(ordenTemporal);
+            if (ordenTemporal == int.MinValue)
+                throw new ReglaNegocioException(409, "No se pudo preparar la actualización de la hoja.");
+            ordenTemporal--;
+        }
+
+        for (var i = 0; i < existentes.Count; i++)
+            existentes[i].OrdenDia = ordenesTemporales[i];
+        if (existentes.Count > 0)
+            await _db.SaveChangesAsync(ct);
+
+        var conservados = new HashSet<long>();
+        foreach (var detalle in detalles)
+        {
+            var existente = existentes.FirstOrDefault(actual =>
+                actual.TipoAsignacion == detalle.TipoAsignacion
+                && actual.FrecuenciaId == detalle.FrecuenciaId
+                && (detalle.TipoAsignacion == TiposAsignacion.Servicio
+                    || actual.OrdenDia == detalle.OrdenDia));
+
+            if (existente is null)
+            {
+                var nuevo = CrearDetalle(detalle, frecuencias);
+                nuevo.HojaRutaId = hoja.Id;
+                _db.HojaRutaDetalles.Add(nuevo);
+                continue;
+            }
+
+            conservados.Add(existente.Id);
+            existente.BusId = detalle.BusId;
+            existente.FrecuenciaId = detalle.FrecuenciaId;
+            existente.TipoAsignacion = detalle.TipoAsignacion;
+            existente.OrdenDia = detalle.OrdenDia;
+            existente.HoraProgramada = detalle.HoraProgramada
+                ?? (detalle.FrecuenciaId is long frecuenciaId && frecuencias.TryGetValue(frecuenciaId, out var hora)
+                    ? hora
+                    : null);
+            existente.Observacion = detalle.Observacion;
+
+            if (existente.Viaje is not null)
+            {
+                existente.Viaje.BusId = detalle.BusId;
+                existente.Viaje.FrecuenciaId = detalle.FrecuenciaId!.Value;
+                existente.Viaje.SalidaProgramada =
+                    ViajeService.SalidaEcuadorAUtc(hoja.Fecha, existente.HoraProgramada!.Value);
+            }
+        }
+
+        foreach (var eliminado in existentes.Where(actual => !conservados.Contains(actual.Id)))
+        {
+            if (eliminado.Viaje is not null)
+            {
+                eliminado.Viaje.Estado = EstadosViaje.Cancelado;
+                eliminado.Viaje.HojaRutaDetalleId = null;
+            }
+            _db.HojaRutaDetalles.Remove(eliminado);
+        }
+
+        await _db.SaveChangesAsync(ct);
+        await GenerarViajesPendientesAsync(hoja.Id, cooperativaContexto, ct);
+        await tx.CommitAsync(ct);
+
+        return await ObtenerPorIdAsync(id, cooperativaContexto, ct);
     }
 
     public async Task<HojaRutaDto> CerrarAsync(
         long id, long? cooperativaContexto, CancellationToken ct = default)
     {
-        var hoja = await CargarHojaAsync(id, cooperativaContexto, ct);
-        if (hoja.Estado != EstadosHojaRuta.Publicada)
-            throw new ReglaNegocioException(409,
-                $"Solo una hoja PUBLICADA puede cerrarse (estado actual: {hoja.Estado}).");
-
-        hoja.Estado = EstadosHojaRuta.Cerrada;
-        await GuardarCambiosAsync(ct);
-        return MapearADto(hoja);
-    }
-    public async Task<HojaRutaDto> ObtenerPorIdAsync(
-        long id, long? cooperativaContexto, CancellationToken ct = default)
-    {
-        var hoja = await CargarHojaAsync(id, cooperativaContexto, ct);
-        return MapearADto(hoja);
-    }
-
-    public async Task<HojaRutaDto> SustituirBusAsync(
-        long hojaRutaId, long detalleId, SustituirBusDto dto, long? cooperativaContexto, CancellationToken ct = default)
-    {
-        var hoja = await CargarHojaAsync(hojaRutaId, cooperativaContexto, ct);
-        if (hoja.Estado == EstadosHojaRuta.Cerrada)
-            throw new ReglaNegocioException(409, "No se puede sustituir un bus en una hoja CERRADA.");
-
-        var servicio = hoja.HojaRutaDetalles.FirstOrDefault(d => d.Id == detalleId)
-            ?? throw new ReglaNegocioException(404, "El detalle no pertenece a la hoja de ruta.");
-        if (servicio.TipoAsignacion != TiposAsignacion.Servicio)
-            throw new ReglaNegocioException(400, "Solo se puede sustituir el bus de un detalle en SERVICIO.");
-        if (dto.BusReemplazoId == servicio.BusId)
-            throw new ReglaNegocioException(400, "El bus de reemplazo es el mismo bus del detalle.");
-
-        var reten = hoja.HojaRutaDetalles.FirstOrDefault(
-                d => d.BusId == dto.BusReemplazoId && d.TipoAsignacion == TiposAsignacion.Parada)
-            ?? throw new ReglaNegocioException(400, "El bus de reemplazo debe estar en PARADA en esta hoja de ruta.");
-
-        var reemplazoActivo = await _db.Buses.AsNoTracking()
-            .AnyAsync(b => b.Id == dto.BusReemplazoId && b.Estado == EstadosBus.Activo, ct);
-        if (!reemplazoActivo)
-            throw new ReglaNegocioException(400, "El bus de reemplazo no está ACTIVO.");
-
-        if (await _db.Viajes.AnyAsync(v => v.HojaRutaDetalleId == servicio.Id, ct))
-            throw new ReglaNegocioException(409,
-                "El detalle ya tiene un viaje generado; la sustitución debe hacerse desde el módulo de viajes.");
-
-        var busOriginal = servicio.BusId;
-        servicio.BusId = reten.BusId;
-        reten.BusId = busOriginal;
-        servicio.Observacion = $"Sustituido bus {busOriginal} por {servicio.BusId}: {dto.Observacion}";
-        reten.Observacion = $"Retirado del servicio (reemplazado por bus {servicio.BusId}): {dto.Observacion}";
-
-        await GuardarCambiosAsync(ct);
-        return MapearADto(hoja);
-    }
-
-private static HojaRutaDto MapearADto(HojasRutum h) => new(
-        h.Id, h.CooperativaId, h.GrupoBusId, h.Fecha, h.ModoGeneracion, h.Estado, h.CreadoEn,
-        h.HojaRutaDetalles
-            .OrderBy(d => d.OrdenDia).ThenBy(d => d.BusId)
-            .Select(d => new HojaRutaDetalleDto(
-                d.Id, d.HojaRutaId, d.BusId, d.FrecuenciaId, d.TipoAsignacion,
-                d.OrdenDia, d.HoraProgramada, d.Observacion))
-            .ToList());
-
-    private static HojaRutaResumenDto MapearAResumen(HojasRutum h) => new(
-        h.Id, h.GrupoBusId, h.Fecha, h.ModoGeneracion, h.Estado,
-        h.HojaRutaDetalles.Count(d => d.TipoAsignacion == TiposAsignacion.Servicio),
-        h.HojaRutaDetalles.Count(d => d.TipoAsignacion == TiposAsignacion.Parada));
-    private static long ResolverCooperativa(long? contexto, long? dtoId)
-    {
-        if (contexto is null && dtoId is null)
-            throw new ReglaNegocioException(400, "La cooperativa es obligatoria.");
-        if (contexto is not null && dtoId is not null && contexto != dtoId)
-            throw new ReglaNegocioException(403, "No puede operar sobre otra cooperativa.");
-        return contexto ?? dtoId!.Value;
-    }
-
-    private static TimeOnly? ResolverHora(
-        TimeOnly? explicita, long? frecuenciaId, IReadOnlyDictionary<long, TimeOnly> horas)
-        => explicita ?? (frecuenciaId is long f && horas.TryGetValue(f, out var h) ? h : (TimeOnly?)null);
-
-    private static void ValidarEntradaManual(CrearHojaRutaManualDto dto)
-    {
-        if (dto.Fecha is null || dto.Fecha.Value == default)
-            throw new ReglaNegocioException(400, "La fecha de la hoja de ruta no es válida.");
-
-        if (dto.Detalles is null || dto.Detalles.Count == 0)
-            throw new ReglaNegocioException(400, "La hoja de ruta debe tener al menos un detalle.");
-
-        var vistos = new HashSet<(long BusId, int Orden)>();
-        foreach (var d in dto.Detalles)
-        {
-            switch (d.TipoAsignacion)
-            {
-                case TiposAsignacion.Servicio when d.FrecuenciaId is null:
-                    throw new ReglaNegocioException(400, $"El bus {d.BusId} en SERVICIO requiere frecuencia.");
-                case TiposAsignacion.Parada when d.FrecuenciaId is not null:
-                    throw new ReglaNegocioException(400, $"El bus {d.BusId} en PARADA no debe tener frecuencia.");
-                case TiposAsignacion.Servicio:
-                case TiposAsignacion.Parada:
-                    break;
-                default:
-                    throw new ReglaNegocioException(400, "El tipo de asignación debe ser SERVICIO o PARADA.");
-            }
-
-            if (!vistos.Add((d.BusId, d.OrdenDia)))
-                throw new ReglaNegocioException(400, $"El bus {d.BusId} está repetido en el orden {d.OrdenDia}.");
-        }
-    }
-
-    private async Task ValidarGrupoAsync(long cooperativaId, long grupoBusId, CancellationToken ct)
-    {
-        var valido = await _db.GruposBuses.AsNoTracking()
-            .AnyAsync(g => g.Id == grupoBusId && g.CooperativaId == cooperativaId && g.Activo == true, ct);
-        if (!valido)
-            throw new ReglaNegocioException(404, "El grupo de buses no existe, está inactivo o es de otra cooperativa.");
-    }
-
-    private async Task<Dictionary<long, TimeOnly>> ObtenerHorasFrecuenciasAsync(
-        long cooperativaId, IReadOnlyCollection<long> frecuenciaIds, CancellationToken ct)
-    {
-        var ids = frecuenciaIds.Distinct().ToList();
-        var frecuencias = await _db.Frecuencias.AsNoTracking()
-            .Where(f => ids.Contains(f.Id) && f.CooperativaId == cooperativaId && f.Activa == true)
-            .Select(f => new { f.Id, f.HoraSalida })
-            .ToListAsync(ct);
-        if (frecuencias.Count != ids.Count)
-            throw new ReglaNegocioException(400, "Alguna frecuencia no existe, está inactiva o es de otra cooperativa.");
-
-        return frecuencias.ToDictionary(f => f.Id, f => f.HoraSalida);
-    }
-
-    private async Task<Dictionary<long, TimeOnly>> ValidarReferenciasManualAsync(
-        long cooperativaId, CrearHojaRutaManualDto dto, CancellationToken ct)
-    {
-        await ValidarGrupoAsync(cooperativaId, dto.GrupoBusId, ct);
-
-        var busIds = dto.Detalles.Select(d => d.BusId).Distinct().ToList();
-        var busesValidos = await _db.Buses.AsNoTracking()
-            .CountAsync(b => busIds.Contains(b.Id)
-                && b.CooperativaId == cooperativaId
-                && b.GrupoBusId == dto.GrupoBusId
-                && b.Estado == EstadosBus.Activo, ct);
-        if (busesValidos != busIds.Count)
-            throw new ReglaNegocioException(400, "Algún bus no pertenece al grupo indicado o no está ACTIVO.");
-
-        var frecIds = dto.Detalles.Where(d => d.FrecuenciaId is not null)
-            .Select(d => d.FrecuenciaId!.Value).ToList();
-        return await ObtenerHorasFrecuenciasAsync(cooperativaId, frecIds, ct);
-    }
-
-    private async Task GuardarCambiosAsync(CancellationToken ct)
-    {
-        try
-        {
-            await _db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            throw new ReglaNegocioException(409,
-                "Conflicto de unicidad: ya existe una hoja de ruta para ese grupo y fecha, o un bus/orden repetido.");
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.CheckViolation })
-        {
-            throw new ReglaNegocioException(400, "Los datos no cumplen las restricciones de la hoja de ruta.");
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
-        {
-            throw new ReglaNegocioException(400, "Alguna referencia (bus, frecuencia o grupo) no existe.");
-        }
-    }
-    private async Task<HojasRutum> CargarHojaAsync(long id, long? cooperativaContexto, CancellationToken ct)
-        => await _db.HojasRuta
-            .Include(h => h.HojaRutaDetalles)
-            .FirstOrDefaultAsync(h => h.Id == id
-                && (cooperativaContexto == null || h.CooperativaId == cooperativaContexto), ct)
+        var hoja = await _db.HojasRuta.FirstOrDefaultAsync(h => h.Id == id, ct)
             ?? throw new ReglaNegocioException(404, "La hoja de ruta no existe.");
 
- 
+        ValidarCooperativa(hoja, cooperativaContexto);
 
+        hoja.Estado = EstadosHojaRuta.Cerrada;
+        await _db.SaveChangesAsync(ct);
+
+        return await ObtenerPorIdAsync(id, cooperativaContexto, ct);
+    }
+
+    // ---------- Auxiliares ----------
+
+    private static IQueryable<HojasRutum> IncluirHoja(IQueryable<HojasRutum> consulta) =>
+        consulta
+            .Include(h => h.GrupoBus)
+            .Include(h => h.HojaRutaDetalles).ThenInclude(d => d.Bus)
+            .Include(h => h.HojaRutaDetalles).ThenInclude(d => d.Frecuencia!).ThenInclude(f => f.Ruta)
+            .Include(h => h.HojaRutaDetalles).ThenInclude(d => d.Viaje).ThenInclude(v => v!.Venta);
+
+    private async Task GenerarViajesPendientesAsync(
+        long hojaId, long? cooperativaContexto, CancellationToken ct)
+    {
+        var tieneServicios = await _db.HojaRutaDetalles.AnyAsync(
+            d => d.HojaRutaId == hojaId && d.TipoAsignacion == TiposAsignacion.Servicio, ct);
+        if (tieneServicios)
+            await _viajes.GenerarDesdeHojaRutaAsync(hojaId, cooperativaContexto, ct);
+    }
+
+    private async Task<GruposBuse> ObtenerGrupoAsync(
+        long grupoBusId, long? cooperativaContexto, CancellationToken ct)
+    {
+        var grupo = await _db.GruposBuses.AsNoTracking()
+            .FirstOrDefaultAsync(g => g.Id == grupoBusId, ct)
+            ?? throw new ReglaNegocioException(404, "El grupo de buses no existe.");
+
+        if (cooperativaContexto.HasValue && grupo.CooperativaId != cooperativaContexto.Value)
+            throw new ReglaNegocioException(403, "El grupo no pertenece a su cooperativa.");
+
+        return grupo;
+    }
+
+    private async Task<List<Bus>> CargarFlotaAsync(long grupoBusId, CancellationToken ct) =>
+        await _db.Buses.AsNoTracking()
+            .Where(b => b.GrupoBusId == grupoBusId && b.Estado == EstadosBus.Activo)
+            .OrderBy(b => b.Id)
+            .ToListAsync(ct);
+
+    private async Task<Dictionary<long, TimeOnly>> CargarFrecuenciasActivasAsync(
+        long cooperativaId, CancellationToken ct) =>
+        await _db.Frecuencias.AsNoTracking()
+            .Where(f => f.CooperativaId == cooperativaId && f.Activa)
+            .ToDictionaryAsync(f => f.Id, f => f.HoraSalida, ct);
+
+    private async Task ValidarFechaLibreAsync(long grupoBusId, DateOnly fecha, CancellationToken ct)
+    {
+        if (await _db.HojasRuta.AnyAsync(h => h.GrupoBusId == grupoBusId && h.Fecha == fecha, ct))
+            throw new ReglaNegocioException(409, $"Ya existe una hoja de ruta para el {fecha:dd/MM/yyyy}.");
+    }
+
+    private static void ValidarCooperativa(HojasRutum hoja, long? cooperativaContexto)
+    {
+        if (cooperativaContexto.HasValue && hoja.CooperativaId != cooperativaContexto.Value)
+            throw new ReglaNegocioException(403, "La hoja no pertenece a su cooperativa.");
+    }
+
+    private static HojasRutum CrearHoja(
+        GruposBuse grupo,
+        DateOnly fecha,
+        string modo,
+        IEnumerable<DetalleHojaRutaManualDto> detalles,
+        IReadOnlyDictionary<long, TimeOnly> frecuencias)
+    {
+        var hoja = new HojasRutum
+        {
+            CooperativaId = grupo.CooperativaId,
+            GrupoBusId = grupo.Id,
+            Fecha = fecha,
+            ModoGeneracion = modo,
+            Estado = EstadosHojaRuta.Publicada,
+            CreadoEn = DateTime.UtcNow
+        };
+
+        foreach (var d in detalles)
+            hoja.HojaRutaDetalles.Add(CrearDetalle(d, frecuencias));
+
+        return hoja;
+    }
+
+    private static HojaRutaDetalle CrearDetalle(
+        DetalleHojaRutaManualDto d, IReadOnlyDictionary<long, TimeOnly> frecuencias)
+    {
+        TimeOnly? hora = d.HoraProgramada;
+
+        if (hora is null && d.FrecuenciaId is long f && frecuencias.TryGetValue(f, out var horaFrecuencia))
+            hora = horaFrecuencia;
+
+        return new HojaRutaDetalle
+        {
+            BusId = d.BusId,
+            FrecuenciaId = d.FrecuenciaId,
+            TipoAsignacion = d.TipoAsignacion,
+            OrdenDia = d.OrdenDia,
+            HoraProgramada = hora,
+            Observacion = d.Observacion
+        };
+    }
+
+    private static HojaRutaDto MapearHoja(HojasRutum h) => new(
+    h.Id,
+    h.CooperativaId,
+    h.GrupoBusId,
+    h.Fecha,
+    h.ModoGeneracion,
+    h.Estado,
+    h.CreadoEn,
+    h.HojaRutaDetalles.OrderBy(d => d.OrdenDia).Select(MapearDetalle).ToList()
+);
+
+private static HojaRutaDetalleDto MapearDetalle(HojaRutaDetalle d) => new(
+    d.Id,
+    d.HojaRutaId,
+    d.BusId,
+    d.FrecuenciaId,
+    d.TipoAsignacion,
+    d.OrdenDia,
+    d.HoraProgramada,
+    d.Observacion,
+    d.Viaje is not null,
+    d.Viaje?.Venta.Any(v => EstadosVenta.Activos.Contains(v.Estado)) == true
+);
 }

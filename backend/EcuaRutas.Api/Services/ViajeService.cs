@@ -187,7 +187,7 @@ public class ViajeService : IViajeService
         var viaje = await CargarAsync(id, cooperativaContexto, ct);
         if (viaje.Estado is not (EstadosViaje.Programado or EstadosViaje.Abierto))
             throw new ReglaNegocioException(409, $"No se puede cancelar un viaje en estado {viaje.Estado}.");
-        if (await _db.Ventas.AnyAsync(v => v.ViajeId == id && EstadosVentaActivos.Contains(v.Estado), ct))
+        if (await _db.Ventas.AnyAsync(v => v.ViajeId == id && EstadosVenta.Activos.Contains(v.Estado), ct))
             throw new ReglaNegocioException(409, "El viaje tiene ventas activas; deben anularse antes de cancelarlo.");
 
         viaje.Estado = EstadosViaje.Cancelado;
@@ -200,9 +200,6 @@ public class ViajeService : IViajeService
         [EstadosViaje.Programado] = new[] { EstadosViaje.Abierto },
         [EstadosViaje.Abierto] = new[] { EstadosViaje.Programado }
     };
-
-    private static readonly string[] EstadosVentaActivos =
-        { "RESERVADA", "PENDIENTE_PAGO", "EN_VALIDACION", "PAGADA" };
 
     private async Task<Viaje> CargarAsync(long id, long? cooperativaContexto, CancellationToken ct)
         => await _db.Viajes.Include(v => v.Bus)
@@ -248,6 +245,6 @@ public class ViajeService : IViajeService
 
     private static readonly TimeSpan OffsetEcuador = TimeSpan.FromHours(-5);
 
-    private static DateTime SalidaEcuadorAUtc(DateOnly fecha, TimeOnly hora)
+    internal static DateTime SalidaEcuadorAUtc(DateOnly fecha, TimeOnly hora)
         => new DateTimeOffset(fecha.ToDateTime(hora), OffsetEcuador).UtcDateTime;
 }
