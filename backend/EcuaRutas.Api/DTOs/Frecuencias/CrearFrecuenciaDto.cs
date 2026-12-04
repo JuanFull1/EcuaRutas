@@ -16,6 +16,9 @@ public class CrearFrecuenciaDto
     [Range(typeof(long), "1", "9223372036854775807")]
     public required long ResolucionAntId { get; set; }
 
+    // Grupo de buses que cubre la frecuencia. La API lo exige al crear y editar.
+    public long? GrupoBusId { get; set; }
+
     [StringLength(50)]
     public string? Codigo { get; set; }
 

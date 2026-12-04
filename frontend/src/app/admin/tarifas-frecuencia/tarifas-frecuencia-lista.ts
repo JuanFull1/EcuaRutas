@@ -1,3 +1,4 @@
+import { SeccionesFrecuencias } from '../../shared/secciones-frecuencias/secciones-frecuencias';
 import { CurrencyPipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, OnInit, WritableSignal, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,7 +22,7 @@ import { TarifaFrecuenciaService } from './tarifa-frecuencia.service';
 type Catalogo = 'cooperativas' | 'rutas' | 'lugares';
 
 @Component({
-  selector: 'app-tarifas-frecuencia-lista', standalone: true, imports: [CurrencyPipe, TarifaFrecuenciaFormulario],
+  selector: 'app-tarifas-frecuencia-lista', standalone: true, imports: [CurrencyPipe, TarifaFrecuenciaFormulario, SeccionesFrecuencias],
   templateUrl: './tarifas-frecuencia-lista.html', styleUrl: './tarifas-frecuencia-lista.css'
 })
 export class TarifasFrecuenciaLista implements OnInit {

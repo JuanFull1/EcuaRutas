@@ -80,6 +80,11 @@ public class FrecuenciasController(
             dto.CooperativaId =
                 ObtenerCooperativaId();
 
+            if (dto.GrupoBusId is null)
+            {
+                return BadRequest(new { mensaje = "Seleccione el grupo de buses de la frecuencia." });
+            }
+
             var resultado =
                 await service.CrearAsync(
                     dto,
@@ -125,6 +130,11 @@ public class FrecuenciasController(
 
             dto.CooperativaId =
                 cooperativaId;
+
+            if (dto.GrupoBusId is null)
+            {
+                return BadRequest(new { mensaje = "Seleccione el grupo de buses de la frecuencia." });
+            }
 
             var resultado =
                 await service.ActualizarAsync(

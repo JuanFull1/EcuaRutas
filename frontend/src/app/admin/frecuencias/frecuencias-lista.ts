@@ -1,7 +1,10 @@
+import { SeccionesFrecuencias } from '../../shared/secciones-frecuencias/secciones-frecuencias';
 import { Component, DestroyRef, ElementRef, OnInit, WritableSignal, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, finalize } from 'rxjs';
 import { CooperativaResumen } from '../../models/admin-usuario.model';
+import { GrupoBus } from '../../models/grupo-bus.model';
+import { GrupoBusService } from '../../services/grupo-bus.service';
 import { AuthService } from '../../services/auth.service';
 import { UsuariosAdminService } from '../../services/usuarios-admin.service';
 import { RutaDto } from '../rutas/ruta.model';
@@ -16,7 +19,7 @@ import { FrecuenciaService } from './frecuencia.service';
 type Catalogo = 'cooperativas' | 'rutas' | 'resoluciones';
 
 @Component({
-  selector: 'app-frecuencias-lista', standalone: true, imports: [FrecuenciaFormulario],
+  selector: 'app-frecuencias-lista', standalone: true, imports: [FrecuenciaFormulario, SeccionesFrecuencias],
   templateUrl: './frecuencias-lista.html', styleUrl: './frecuencias-lista.css'
 })
 export class FrecuenciasLista implements OnInit {
@@ -25,6 +28,8 @@ export class FrecuenciasLista implements OnInit {
   private readonly rutaService = inject(RutaService);
   private readonly resolucionService = inject(ResolucionAntService);
   private readonly auth = inject(AuthService);
+  private readonly grupoService = inject(GrupoBusService);
+  readonly grupos = signal<GrupoBus[] | null>(null);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoBaja');
   readonly frecuencias = signal<FrecuenciaDto[]>([]);
@@ -73,6 +78,18 @@ export class FrecuenciasLista implements OnInit {
   readonly filasPagina = computed(() => this.filtradas().slice((this.paginaActual() - 1) * this.tamanoPagina, this.paginaActual() * this.tamanoPagina));
 
   puedeGestionar(): boolean { return this.auth.tieneRol('COOPERATIVA'); }
+  nombreGrupo(id: number | null | undefined): string {
+    if (id == null) return 'Sin grupo';
+    return this.grupos()?.find(g => g.id === id)?.nombre ?? `Grupo #${id}`;
+  }
+  private cargarGrupos(): void {
+    const cooperativaId = this.auth.usuarioActual?.()?.cooperativaId;
+    if (cooperativaId == null) return;
+    this.grupoService.listar(cooperativaId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: grupos => this.grupos.set(grupos),
+      error: () => this.error.set('No se pudieron cargar los grupos de buses.')
+    });
+  }
   ngOnInit(): void { this.cargar(); }
   nombreCooperativa(id: number): string { return this.nombresCooperativas().get(id) ?? `Cooperativa #${id}`; }
   nombreRuta(id: number): string { return this.nombresRutas().get(id) ?? `Ruta #${id}`; }
@@ -91,6 +108,7 @@ export class FrecuenciasLista implements OnInit {
       next: datos => this.frecuencias.set(datos), error: (e: unknown) => this.error.set(mensajeErrorFrecuencia(e))
     });
     this.cargarCatalogos();
+    this.cargarGrupos();
   }
   cargarCatalogos(): void {
     if (!this.puedeGestionar() || this.guardando() || this.desactivando()) return;

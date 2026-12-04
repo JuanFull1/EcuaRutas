@@ -23,7 +23,7 @@ public class FrecuenciaService : IFrecuenciaService
     {
         Id = frecuencia.Id, CooperativaId = frecuencia.CooperativaId, RutaId = frecuencia.RutaId,
         ResolucionAntId = frecuencia.ResolucionAntId, Codigo = frecuencia.Codigo,
-        HoraSalida = frecuencia.HoraSalida, Activa = frecuencia.Activa
+        HoraSalida = frecuencia.HoraSalida, Activa = frecuencia.Activa, GrupoBusId = frecuencia.GrupoBusId
     };
 
     public async Task<IReadOnlyList<FrecuenciaDto>> ListarAsync(
@@ -54,11 +54,13 @@ public class FrecuenciaService : IFrecuenciaService
         var frecuencia = new Frecuencia
         {
             CooperativaId = request.CooperativaId, RutaId = request.RutaId, ResolucionAntId = request.ResolucionAntId,
-            Codigo = request.Codigo, HoraSalida = request.HoraSalida!.Value, Activa = true
+            Codigo = request.Codigo, HoraSalida = request.HoraSalida!.Value, Activa = true,
+            GrupoBusId = request.GrupoBusId
         };
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
         await ValidarReferenciasAsync(frecuencia, exigirActivas: true, ct);
         await ComprobarDuplicadoAsync(frecuencia, null, ct);
+        await ValidarGrupoAsync(frecuencia.CooperativaId, frecuencia.GrupoBusId, ct);
         _db.Frecuencias.Add(frecuencia);
         await GuardarAsync(ct);
         await transaction.CommitAsync(ct);
@@ -88,12 +90,15 @@ public class FrecuenciaService : IFrecuenciaService
         var exigirActivas = propuesta.Activa && (!actual.Activa || cambiaEstructura);
         await ValidarReferenciasAsync(propuesta, exigirActivas, ct);
         await ComprobarDuplicadoAsync(propuesta, id, ct);
+        if (request.GrupoBusId != actual.GrupoBusId)
+            await ValidarCambioGrupoAsync(id, propuesta.CooperativaId, actual.GrupoBusId, request.GrupoBusId, ct);
         actual.CooperativaId = propuesta.CooperativaId;
         actual.RutaId = propuesta.RutaId;
         actual.ResolucionAntId = propuesta.ResolucionAntId;
         actual.HoraSalida = propuesta.HoraSalida;
         actual.Codigo = propuesta.Codigo;
         actual.Activa = propuesta.Activa;
+        actual.GrupoBusId = request.GrupoBusId;
         await GuardarAsync(ct);
         await transaction.CommitAsync(ct);
         return Mapear(actual);
@@ -156,6 +161,36 @@ public class FrecuenciaService : IFrecuenciaService
             throw new ConflictoException("Ya existe una frecuencia para esa cooperativa, ruta y hora, aunque esté inactiva.");
     }
 
+    private async Task ValidarGrupoAsync(long cooperativaId, long? grupoBusId, CancellationToken ct)
+    {
+        if (grupoBusId is null) return;
+        if (!await _db.GruposBuses.AnyAsync(g => g.Id == grupoBusId.Value
+                && g.CooperativaId == cooperativaId && g.Activo, ct))
+            throw new ConflictoException("El grupo de buses no existe, está inactivo o es de otra cooperativa.");
+    }
+
+    // No se deja una frecuencia programada con buses de un grupo distinto al nuevo.
+    private async Task ValidarCambioGrupoAsync(
+        long frecuenciaId, long cooperativaId, long? anterior, long? nuevo, CancellationToken ct)
+    {
+        if (anterior is not null && nuevo is null)
+            throw new ConflictoException("La frecuencia no puede quedar sin grupo de buses.");
+
+        await ValidarGrupoAsync(cooperativaId, nuevo, ct);
+
+        var ahora = DateTime.UtcNow;
+        var hoy = DateOnly.FromDateTime(ahora.AddHours(-5));
+        var incompatible =
+            await _db.Viajes.AnyAsync(v => v.FrecuenciaId == frecuenciaId
+                && v.SalidaProgramada >= ahora && v.Estado != "CANCELADO"
+                && v.Bus.GrupoBusId != nuevo, ct)
+            || await _db.HojaRutaDetalles.AnyAsync(d => d.FrecuenciaId == frecuenciaId
+                && d.HojaRuta.Fecha >= hoy && d.Bus.GrupoBusId != nuevo, ct);
+        if (incompatible)
+            throw new ConflictoException(
+                "La frecuencia tiene viajes u hojas de ruta pendientes con buses de otro grupo.");
+    }
+
     private async Task GuardarAsync(CancellationToken ct)
     {
         try { await _db.SaveChangesAsync(ct); }
@@ -179,6 +214,6 @@ public class FrecuenciaService : IFrecuenciaService
     {
         Id = frecuencia.Id, CooperativaId = frecuencia.CooperativaId, RutaId = frecuencia.RutaId,
         ResolucionAntId = frecuencia.ResolucionAntId, Codigo = frecuencia.Codigo,
-        HoraSalida = frecuencia.HoraSalida, Activa = frecuencia.Activa
+        HoraSalida = frecuencia.HoraSalida, Activa = frecuencia.Activa, GrupoBusId = frecuencia.GrupoBusId
     };
 }
