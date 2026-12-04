@@ -1,0 +1,248 @@
+<main class="manual-page">
+  <header class="manual-heading">
+    <div>
+      <a routerLink="/viajes/hojas-ruta" class="back-link">
+        <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Volver a hojas de ruta
+      </a>
+      <span class="eyebrow">PLANIFICACIÓN · NUEVA HOJA</span>
+      <h1>Crear hoja manual</h1>
+      <p>Selecciona un grupo y un día, asigna las unidades y revisa que no haya conflictos.</p>
+    </div>
+    <div class="manual-date-chip">
+      <i class="bi bi-calendar-event" aria-hidden="true"></i>
+      <span>{{ fecha || 'Selecciona una fecha' }}</span>
+    </div>
+  </header>
+
+  <div class="steps-strip" aria-label="Pasos para crear una hoja">
+    <span><b>1</b> Grupo y fecha</span>
+    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    <span><b>2</b> Asignar unidades</span>
+    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    <span><b>3</b> Revisar y guardar</span>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger" role="alert">
+    <i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>{{ error }}
+  </div>
+  <div *ngIf="errorGrupos" class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-bus-front" aria-hidden="true"></i>
+    <span class="flex-grow-1">{{ errorGrupos }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger"
+      (click)="cargarGrupos()" [disabled]="cargandoGrupos">Reintentar</button>
+  </div>
+  <div *ngIf="errorFrecuencias" class="alert alert-warning d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+    <span class="flex-grow-1">
+      {{ errorFrecuencias }} No se guardará la hoja mientras no se puedan verificar las frecuencias.
+    </span>
+    <button type="button" class="btn btn-sm btn-outline-warning"
+      (click)="cargarFrecuencias()" [disabled]="cargandoFrecuencias">Reintentar</button>
+  </div>
+
+  <form (ngSubmit)="guardar()">
+    <section class="manual-card">
+      <div class="section-heading">
+        <span class="step-number">1</span>
+        <div>
+          <h2>Grupo y fecha</h2>
+          <p>La disponibilidad y las frecuencias se consultan para este día.</p>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-12 col-md-7">
+          <label for="grupo-manual" class="form-label">Grupo de buses <span class="required-mark">*</span></label>
+          <select id="grupo-manual" class="form-select form-select-lg"
+            [ngModel]="grupoBusId"
+            (ngModelChange)="cambiarGrupo($event)"
+            [ngModelOptions]="{ standalone: true }"
+            [disabled]="cargandoGrupos || guardando">
+            <option [ngValue]="0">Selecciona un grupo activo</option>
+            <option *ngFor="let grupo of grupos" [ngValue]="grupo.id">{{ grupo.nombre }}</option>
+          </select>
+          <span *ngIf="cargandoGrupos" class="field-hint" role="status">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando grupos…
+          </span>
+          <span *ngIf="!cargandoGrupos && grupos.length === 0 && !errorGrupos" class="field-hint">
+            No hay grupos activos disponibles para esta cooperativa.
+          </span>
+        </div>
+        <div class="col-12 col-md-5">
+          <label for="fecha-manual" class="form-label">Fecha de operación <span class="required-mark">*</span></label>
+          <input id="fecha-manual" type="date" class="form-control form-control-lg"
+            [ngModel]="fecha"
+            (ngModelChange)="cambiarFecha($event)"
+            [ngModelOptions]="{ standalone: true }"
+            [disabled]="guardando">
+        </div>
+      </div>
+
+      <div *ngIf="cargandoCatalogos || cargandoDia" class="loading-inline" role="status" aria-live="polite">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>{{ cargandoCatalogos ? 'Cargando catálogo…' : 'Revisando disponibilidad…' }}</span>
+      </div>
+    </section>
+
+    <div *ngIf="hojaExistente as hoja" class="existing-sheet-alert" role="status">
+      <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+      <div>
+        <strong>Ya existe una hoja para este grupo y fecha.</strong>
+        <p>Esta pantalla crea hojas nuevas. Para consultar o editar la existente, abre ese día en la matriz.</p>
+        <a class="btn btn-sm btn-outline-primary"
+          routerLink="/viajes/hojas-ruta"
+          [queryParams]="{ grupoBusId: grupoBusId, desde: fecha, hasta: fecha }">
+          Abrir hoja en la matriz
+        </a>
+        <span *ngIf="hoja.estado === 'CERRADA'" class="existing-note">
+          Está cerrada y no admite cambios.
+        </span>
+        <span *ngIf="hojaTieneViajes(hoja)" class="existing-note">
+          Ya hay viajes generados. La matriz permitirá cambios mientras no existan boletos vendidos o reservados.
+        </span>
+      </div>
+    </div>
+
+    <section class="manual-card">
+      <div class="section-heading">
+        <span class="step-number">2</span>
+        <div>
+          <h2>Servicios</h2>
+          <p>Asigna una unidad a cada frecuencia que se vaya a cubrir. Las filas vacías no se guardan.</p>
+        </div>
+        <span class="section-count">{{ serviciosAsignados }} / {{ frecuencias.length }} asignados</span>
+      </div>
+
+      <div *ngIf="cargandoFrecuencias" class="loading-inline" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>Cargando frecuencias activas…</span>
+      </div>
+      <div *ngIf="!cargandoFrecuencias && frecuencias.length === 0 && !errorFrecuencias"
+        class="empty-inline">
+        No hay frecuencias activas. Puedes crear una hoja con sus dos buses de parada.
+      </div>
+
+      <div *ngIf="servicios.length > 0" class="table-responsive">
+        <table class="table services-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Ruta</th>
+              <th>Hora</th>
+              <th class="unit-column">Unidad asignada</th>
+              <th class="text-center">Obligatorio</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let servicio of servicios; let i = index">
+              <td class="route-cell">{{ servicio.frecuencia.ruta }}</td>
+              <td class="time-cell">{{ servicio.frecuencia.hora }}</td>
+              <td>
+                <select class="form-select"
+                  [ngModel]="servicio.busId"
+                  (ngModelChange)="servicio.busId = $event"
+                  [ngModelOptions]="{ standalone: true }"
+                  [disabled]="cargandoCatalogos || cargandoDia || guardando || hojaExistente !== null"
+                  [attr.aria-label]="'Unidad para ' + servicio.frecuencia.ruta">
+                  <option [ngValue]="null">Sin asignar</option>
+                  <option *ngFor="let unidad of opciones(servicio.busId, 'servicio', i)"
+                    [ngValue]="unidad.busId">
+                    {{ unidad.numeroInterno }}
+                  </option>
+                </select>
+              </td>
+              <td class="text-center">
+                <label class="form-check d-inline-flex align-items-center gap-2 mb-0">
+                  <input type="checkbox" class="form-check-input m-0"
+                    [ngModel]="servicio.obligatorio"
+                    (ngModelChange)="servicio.obligatorio = $event"
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="cargandoCatalogos || cargandoDia || guardando || hojaExistente !== null"
+                    [attr.aria-label]="'Marcar obligatorio ' + servicio.frecuencia.ruta">
+                  <span class="small text-secondary">Sí</span>
+                </label>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="manual-card">
+      <div class="section-heading">
+        <span class="step-number">3</span>
+        <div>
+          <h2>Paradas de descanso y reserva</h2>
+          <p>Reserva los buses que sobran después de cubrir las frecuencias; no repitas unidades.</p>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary ms-auto"
+          (click)="agregarReten()"
+          [disabled]="cargandoCatalogos || cargandoDia || guardando || hojaExistente !== null">
+          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Agregar parada
+        </button>
+      </div>
+
+      <div *ngFor="let busId of retenes; let i = index" class="ret-row">
+        <label [for]="'reten-' + i">Parada {{ i + 1 }}</label>
+        <select [id]="'reten-' + i" class="form-select"
+          [ngModel]="retenes[i]"
+          (ngModelChange)="retenes[i] = $event"
+          [ngModelOptions]="{ standalone: true }"
+          [disabled]="cargandoCatalogos || cargandoDia || guardando || hojaExistente !== null">
+          <option [ngValue]="null">Selecciona una unidad</option>
+          <option *ngFor="let unidad of opciones(retenes[i], 'reten', i)"
+            [ngValue]="unidad.busId">
+            {{ unidad.numeroInterno }}
+          </option>
+        </select>
+        <button type="button" class="btn btn-outline-danger"
+          (click)="quitarReten(i)"
+          [disabled]="retenes.length <= paradasMinimas || cargandoCatalogos || cargandoDia || guardando || hojaExistente !== null"
+          [attr.aria-label]="'Quitar parada ' + (i + 1)">
+          <i class="bi bi-trash3" aria-hidden="true"></i><span class="d-md-none ms-2">Quitar</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="validation-card" aria-live="polite">
+      <div class="validation-heading">
+        <div>
+          <span class="eyebrow">REVISIÓN EN VIVO</span>
+          <h2>Antes de guardar</h2>
+        </div>
+        <span *ngIf="erroresValidacion.length === 0" class="validation-status valid">
+          <i class="bi bi-check-circle-fill" aria-hidden="true"></i>Todo listo
+        </span>
+        <span *ngIf="erroresValidacion.length > 0" class="validation-status invalid">
+          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>Revisa las asignaciones
+        </span>
+      </div>
+
+      <div class="validation-stats">
+        <div><span>Servicios</span><strong>{{ serviciosAsignados }} <small>/ {{ frecuencias.length }}</small></strong></div>
+        <div><span>Paradas asignadas</span><strong>{{ retenesAsignados }} <small>/ mínimo {{ paradasMinimas }}</small></strong></div>
+        <div><span>Buses activos</span><strong>{{ unidadesDisponibles }}</strong></div>
+        <div><span>Necesarias</span><strong>{{ necesarios }}</strong></div>
+      </div>
+
+      <ul *ngIf="erroresValidacion.length > 0" class="validation-errors">
+        <li *ngFor="let mensaje of erroresValidacion">{{ mensaje }}</li>
+      </ul>
+      <p *ngIf="erroresValidacion.length === 0" class="validation-hint">
+        Los servicios son opcionales; se guardarán únicamente los que tengan unidad asignada.
+      </p>
+    </section>
+
+    <footer class="form-footer">
+      <a class="btn btn-outline-secondary"
+        routerLink="/viajes/hojas-ruta"
+        [queryParams]="{ grupoBusId: grupoBusId > 0 ? grupoBusId : null, desde: fecha, hasta: fecha }">
+        Cancelar
+      </a>
+      <button type="submit" class="btn btn-primary btn-lg"
+        [disabled]="!puedeGuardar">
+        <span *ngIf="guardando" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+        {{ guardando ? 'Guardando…' : 'Crear hoja manual' }}
+      </button>
+    </footer>
+  </form>
+</main>
