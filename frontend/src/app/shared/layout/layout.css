@@ -236,3 +236,70 @@
   }
 
 }
+/* ECR-GEN-0007: variables confinadas al espacio COOPERATIVA. */
+.app-shell.marca-cooperativa .sidebar {
+  background: var(--coop-primario);
+  color: var(--coop-texto-primario);
+}
+.app-shell.marca-cooperativa .sidebar-brand,
+.app-shell.marca-cooperativa .sidebar-brand small,
+.app-shell.marca-cooperativa .sidebar-role,
+.app-shell.marca-cooperativa .sidebar-role strong,
+.app-shell.marca-cooperativa .menu-title {
+  color: var(--coop-texto-primario) !important;
+}
+.app-shell.marca-cooperativa .sidebar .nav-link {
+  color: var(--coop-texto-primario);
+}
+.app-shell.marca-cooperativa .sidebar a.nav-link:hover,
+.app-shell.marca-cooperativa .sidebar a.nav-link.active {
+  color: var(--coop-texto-secundario);
+  background: var(--coop-secundario);
+}
+.app-shell.marca-cooperativa .sidebar a.nav-link.active {
+  box-shadow: inset 4px 0 0 var(--coop-texto-secundario);
+}
+.app-shell.marca-cooperativa .sidebar-logo {
+  background: var(--coop-secundario);
+  color: var(--coop-texto-secundario);
+  overflow: hidden;
+}
+.sidebar-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: white;
+}
+.nombre-sidebar {
+  max-width: 170px;
+  overflow-wrap: anywhere;
+}
+.app-shell.marca-cooperativa .navbar {
+  background: color-mix(in srgb, var(--coop-secundario) 9%, white) !important;
+  border-color: color-mix(in srgb, var(--coop-primario) 30%, white) !important;
+}
+.cabecera-marca {
+  max-width: 42%;
+  color: var(--coop-acento-legible);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.app-shell.marca-cooperativa .main-content,
+.app-shell.marca-cooperativa .page-content {
+  background: color-mix(in srgb, var(--coop-primario) 5%, white);
+}
+@media (max-width: 575.98px) {
+  .nombre-sidebar { max-width: 160px; }
+  .cabecera-marca { display: none !important; }
+}
+/* La identidad visual tambien acompana al perfil del oficinista. */
+.app-shell.marca-cooperativa .user-avatar {
+  background: var(--coop-secundario);
+  color: var(--coop-texto-secundario);
+  border: 1px solid var(--coop-primario);
+}
+.perfil-cooperativa-nombre {
+  max-width: 230px;
+  color: var(--coop-acento-legible, #1769AA);
+  overflow-wrap: anywhere;
+}

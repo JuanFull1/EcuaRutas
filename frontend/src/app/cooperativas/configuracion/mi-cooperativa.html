@@ -1,8 +1,10 @@
-<div class="container-fluid px-0">
+<div class="container-fluid px-0 ecr-config-premium">
 
   <section
-    class="bg-white border rounded-4 p-4 mb-4"
+    class="bg-white border rounded-4 p-4 mb-4 ecr-page-hero"
   >
+    <span class="ecr-hero-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+    <span class="ecr-hero-bus" aria-hidden="true"><i class="bi bi-bus-front-fill"></i></span>
 
     <span
       class="badge text-bg-primary mb-2"
@@ -647,10 +649,12 @@
 
             <div
               class="preview-header"
-              [style.background]="
-                colorPrimarioVista()
-              "
-            ></div>
+              [style.background]="colorPrimarioVista()"
+              [style.color]="textoPrimarioVista()"
+            >
+              <i class="bi bi-building"></i>
+              <span>{{ formulario.controls.nombre.value || 'Mi cooperativa' }}</span>
+            </div>
 
 
             <div class="p-4">
