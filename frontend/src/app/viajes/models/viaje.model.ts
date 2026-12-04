@@ -12,6 +12,12 @@ export interface Viaje {
   estado: EstadoViaje;
 }
 
+export interface UsuarioBus {
+  id: number;
+  nombres: string;
+  apellidos: string;
+}
+
 export interface FiltroViajes {
   desde?: string;
   hasta?: string;

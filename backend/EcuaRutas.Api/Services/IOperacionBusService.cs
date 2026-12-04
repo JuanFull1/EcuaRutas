@@ -11,6 +11,14 @@ public interface IOperacionBusService
     Task<OcupacionAsientoDto> AbordarPasajeroAsync(
         long viajeId, long usuarioBusId, AbordarPasajeroDto dto, CancellationToken ct = default);
 
+    // Hoja de ruta: pasajeros con asiento pagado y su estado de abordaje.
+    Task<IReadOnlyList<PasajeroViajeDto>> ListarPasajerosAsync(
+        long viajeId, long usuarioBusId, CancellationToken ct = default);
+
+    // Marca el abordaje desde la lista, sin leer el QR. Aplica las mismas reglas del boleto.
+    Task<OcupacionAsientoDto> AbordarDesdeListaAsync(
+        long viajeId, long ventaAsientoId, long usuarioBusId, CancellationToken ct = default);
+
     Task<OcupacionAsientoDto> MarcarNoPresentadoAsync(
         long viajeId, long usuarioBusId, MarcarNoPresentadoDto dto, CancellationToken ct = default);
 
@@ -26,5 +34,5 @@ public interface IOperacionBusService
 
     Task<ReporteViajeDto> ObtenerReporteAsync(long viajeId, long usuarioBusId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<ViajeAsignadoDto>> ListarHistorialAsync(long usuarioBusId, CancellationToken ct = default);
+    Task<IReadOnlyList<HistorialViajeDto>> ListarHistorialAsync(long usuarioBusId, CancellationToken ct = default);
 }
