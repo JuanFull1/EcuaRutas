@@ -643,10 +643,12 @@
 
             <div
               class="preview-header"
-              [style.background]="
-                colorPrimarioVista()
-              "
-            ></div>
+              [style.background]="colorPrimarioVista()"
+              [style.color]="textoPrimarioVista()"
+            >
+              <i class="bi bi-building"></i>
+              <span>{{ formulario.controls.nombre.value || 'Mi cooperativa' }}</span>
+            </div>
 
 
             <div class="p-4">

@@ -222,3 +222,14 @@ textarea {
   }
 
 }
+/* Vista previa del texto real que se mostrara sobre el color configurado. */
+.preview-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding: 12px 16px 12px 112px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
