@@ -390,18 +390,24 @@ export class Layout {
               texto:
                 'Validar boletos',
               icono:
-                'bi-qr-code-scan'
+                'bi-qr-code-scan',
+              ruta:
+                '/personal-bus/validar'
             },
 
             {
               texto: 'Viajes',
-              icono: 'bi-map'
+              icono: 'bi-map',
+              ruta:
+                '/personal-bus/viajes'
             },
 
             {
               texto: 'Historial',
               icono:
-                'bi-clock-history'
+                'bi-clock-history',
+              ruta:
+                '/personal-bus/historial'
             }
 
           ];

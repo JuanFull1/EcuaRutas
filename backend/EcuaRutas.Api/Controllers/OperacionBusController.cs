@@ -38,6 +38,15 @@ public class OperacionBusController : ControllerBase
         => Ejecutar(async () =>
             Ok(await _service.AbordarPasajeroAsync(viajeId, User.ObtenerUsuarioId(), dto, ct)));
 
+    [HttpGet("viajes/{viajeId:long}/pasajeros")]
+    public Task<IActionResult> Pasajeros(long viajeId, CancellationToken ct)
+        => Ejecutar(async () => Ok(await _service.ListarPasajerosAsync(viajeId, User.ObtenerUsuarioId(), ct)));
+
+    [HttpPost("viajes/{viajeId:long}/venta-asientos/{ventaAsientoId:long}/abordar")]
+    public Task<IActionResult> AbordarDesdeLista(long viajeId, long ventaAsientoId, CancellationToken ct)
+        => Ejecutar(async () => Ok(await _service.AbordarDesdeListaAsync(
+            viajeId, ventaAsientoId, User.ObtenerUsuarioId(), ct)));
+
     [HttpPost("viajes/{viajeId:long}/no-presentado")]
     public Task<IActionResult> NoPresentado(long viajeId, MarcarNoPresentadoDto dto, CancellationToken ct)
         => Ejecutar(async () =>

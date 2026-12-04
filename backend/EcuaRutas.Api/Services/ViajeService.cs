@@ -169,6 +169,15 @@ public class ViajeService : IViajeService
         return Mapear(viaje);
     }
 
+    public async Task<IReadOnlyList<UsuarioBusDto>> ListarUsuariosBusAsync(
+        long? cooperativaContexto, CancellationToken ct = default)
+        => await _db.Usuarios.AsNoTracking()
+            .Where(u => u.Activo == true && u.Rol.Codigo == RolBus
+                && (cooperativaContexto == null || u.CooperativaId == cooperativaContexto))
+            .OrderBy(u => u.Apellidos).ThenBy(u => u.Nombres)
+            .Select(u => new UsuarioBusDto(u.Id, u.Nombres, u.Apellidos))
+            .ToListAsync(ct);
+
     public async Task<ViajeDto> ReasignarUsuarioBusAsync(
         long id, ReasignarUsuarioBusDto dto, long? cooperativaContexto, CancellationToken ct = default)
     {
