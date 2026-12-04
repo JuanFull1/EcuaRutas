@@ -19,8 +19,8 @@ describe('RutasLista', () => {
     { id: 11, nombre: 'Quito', provincia: null, canton: null, tipo: 'CIUDAD', ubicacion: null, activo: true },
     { id: 22, nombre: 'Cuenca', provincia: null, canton: null, tipo: 'TERMINAL', ubicacion: null, activo: true }
   ];
-  const datos: CrearRutaDto = { nombre: 'Quito – Cuenca', origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'DIRECTO' };
-  const ruta: RutaDto = { ...datos, id: 7, activa: true };
+  const datos: CrearRutaDto = { origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'DIRECTO' };
+  const ruta: RutaDto = { ...datos, id: 7, nombre: 'Quito – Cuenca', activa: true };
   const inactiva: RutaDto = { ...ruta, id: 8, nombre: 'Regreso', origenLugarId: 22, destinoLugarId: 11, activa: false };
   let http: HttpTestingController;
   let rolActual: RolUsuario | null;
@@ -218,7 +218,7 @@ describe('RutasLista', () => {
     http.expectOne(`${url}/8`).flush({ ...inactiva, nombre: 'Detalle actualizado' });
     fixture.detectChanges();
     const formulario = fixture.debugElement.query(By.directive(RutaFormulario)).componentInstance as RutaFormulario;
-    expect(formulario.form.controls.nombre.value).toBe('Detalle actualizado');
+    expect(formulario.nombreRuta).toBe('Cuenca - Quito');
     formulario.guardar();
     const peticion = http.expectOne(`${url}/8`);
     expect(peticion.request.method).toBe('PUT');

@@ -286,7 +286,7 @@ describe('Integración de navegación administrativa', () => {
     listado.nueva();
     harness.detectChanges();
     const formulario = harness.routeDebugElement!.query(By.directive(RutaFormulario)).componentInstance as RutaFormulario;
-    formulario.form.patchValue({ nombre: 'Ruta de prueba', origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'CON_PARADAS' });
+    formulario.form.patchValue({ origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'CON_PARADAS' });
     formulario.guardar();
     const peticion = http.expectOne(`${API_URL}/rutas`);
     expect(peticion.request.method).toBe('POST');
