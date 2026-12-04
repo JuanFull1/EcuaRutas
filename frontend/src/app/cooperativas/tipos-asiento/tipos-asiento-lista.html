@@ -6,7 +6,7 @@
       <div>
         <h1 class="ff-titulo">Tipos de asiento</h1>
         <p class="ff-subtitulo">
-          Cada tipo puede llevar un recargo sobre el precio base del pasaje.
+          Cada tipo puede llevar un recargo o un descuento sobre el precio base del pasaje.
         </p>
       </div>
     </div>
@@ -37,7 +37,8 @@
         <thead>
           <tr>
             <th>Nombre</th>
-            <th class="text-center">Recargo</th>
+            <th class="text-center">Ajuste de precio</th>
+            <th class="text-center">Venta</th>
             <th>Alcance</th>
             <th class="text-end">Acciones</th>
           </tr>
@@ -46,14 +47,14 @@
         <tbody>
           @if (cargando()) {
             <tr>
-              <td colspan="4" class="text-center text-secondary py-4">
+              <td colspan="5" class="text-center text-secondary py-4">
                 <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
                 Cargando tipos de asiento...
               </td>
             </tr>
           } @else if (!error() && tipos().length === 0) {
             <tr>
-              <td colspan="4" class="text-center text-secondary py-4">
+              <td colspan="5" class="text-center text-secondary py-4">
                 No hay tipos de asiento registrados.
               </td>
             </tr>
@@ -63,10 +64,21 @@
             <tr>
               <td class="fw-semibold">{{ tipo.nombre }}</td>
               <td class="text-center">
-                <span class="badge rounded-pill"
-                      [class]="'badge rounded-pill ' + (tipo.recargoPorcentaje > 0 ? 'text-bg-warning' : 'text-bg-secondary')">
-                  {{ tipo.recargoPorcentaje > 0 ? '+' + tipo.recargoPorcentaje + ' %' : 'Sin recargo' }}
+                <span [class]="'badge rounded-pill ' + (tipo.recargoPorcentaje > 0 ? 'text-bg-warning' : tipo.recargoPorcentaje < 0 ? 'text-bg-primary' : 'text-bg-secondary')">
+                  {{ textoPorcentaje(tipo.recargoPorcentaje) }}
                 </span>
+              </td>
+              <td class="text-center">
+                <span [class]="'badge rounded-pill me-2 ' + (tipo.habilitado === false ? 'text-bg-danger' : 'text-bg-success')">
+                  {{ tipo.habilitado === false ? 'Deshabilitado' : 'Habilitado' }}
+                </span>
+                @if (tipo.recargoPorcentaje !== 0 || tipo.habilitado === false) {
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                          [attr.aria-label]="(tipo.habilitado === false ? 'Habilitar ' : 'Deshabilitar ') + tipo.nombre"
+                          (click)="cambiarDisponibilidad(tipo)">
+                    {{ tipo.habilitado === false ? 'Habilitar' : 'Deshabilitar' }}
+                  </button>
+                }
               </td>
               <td>
                 <span class="badge rounded-pill"
