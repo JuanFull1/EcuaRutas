@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using EcuaRutas.Api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +17,8 @@ public partial class EcuaRutasDbContext : DbContext
     public virtual DbSet<Boleto> Boletos { get; set; }
 
     public virtual DbSet<Bus> Buses { get; set; }
+
+    public virtual DbSet<MarcaBusCatalogo> MarcasBusCatalogo { get; set; }
 
     public virtual DbSet<Cooperativa> Cooperativas { get; set; }
 
@@ -142,6 +144,16 @@ public partial class EcuaRutasDbContext : DbContext
                 .HasForeignKey<Boleto>(d => d.VentaAsientoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("boletos_venta_asiento_id_fkey");
+        });
+
+        modelBuilder.Entity<MarcaBusCatalogo>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.ToTable("catalogo_marcas_bus");
+            entity.Property(e => e.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(e => e.Tipo).HasColumnName("tipo").HasMaxLength(20).IsRequired();
+            entity.Property(e => e.Nombre).HasColumnName("nombre").HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Activo).HasColumnName("activo").HasDefaultValue(true);
         });
 
         modelBuilder.Entity<Bus>(entity =>
