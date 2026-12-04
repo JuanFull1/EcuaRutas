@@ -34,4 +34,7 @@ public class AsientoDisponibleDto
     public decimal RecargoAsiento { get; set; }
 
     public decimal PrecioFinal { get; set; }
+
+    // false cuando el asiento ya está retenido o vendido en el tramo consultado.
+    public bool Disponible { get; set; } = true;
 }
