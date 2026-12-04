@@ -1,0 +1,355 @@
+.hojas-page {
+  color: #172b4d;
+}
+
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.page-heading h1 {
+  margin: 0.35rem 0;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.page-heading p {
+  margin: 0;
+  color: #667085;
+}
+
+.eyebrow {
+  color: #596780;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+}
+
+.filter-panel,
+.save-panel,
+.matrix-frame,
+.empty-state {
+  border: 1px solid #e1e7ef;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 0.25rem 1rem rgb(18 38 63 / 4%);
+}
+
+.filter-panel {
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: minmax(13rem, 1.5fr) repeat(2, minmax(9rem, 1fr)) auto;
+  gap: 0.9rem;
+  align-items: end;
+}
+
+.filter-grid .form-label {
+  margin-bottom: 0.35rem;
+  color: #344054;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.period-end {
+  display: flex;
+  align-items: center;
+  color: #667085;
+  background: #f8fafc;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 0.3rem;
+  color: #667085;
+  font-size: 0.78rem;
+}
+
+.loading-state,
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 1.35rem;
+  margin-bottom: 1rem;
+  color: #475467;
+}
+
+.empty-state {
+  flex-direction: column;
+  min-height: 13rem;
+  text-align: center;
+}
+
+.empty-state > i {
+  color: #64748b;
+  font-size: 1.8rem;
+}
+
+.empty-state h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.empty-state p {
+  max-width: 34rem;
+  margin: 0;
+  color: #667085;
+}
+
+.save-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  margin: 1rem 0;
+}
+
+.save-panel strong {
+  display: block;
+}
+
+.save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.save-errors {
+  padding-left: 1.2rem;
+  margin: 0.45rem 0 0;
+  color: #b42318;
+  font-size: 0.83rem;
+}
+
+.matrix-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.65rem 0.2rem;
+  color: #475467;
+  font-size: 0.82rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+}
+
+.legend-dot.suggested {
+  background: #1677ff;
+}
+
+.legend-dot.conflict {
+  background: #dc3545;
+}
+
+.matrix-frame {
+  overflow: auto;
+  max-height: min(68vh, 58rem);
+}
+
+.matriz {
+  min-width: max-content;
+  font-size: 0.84rem;
+}
+
+.matriz thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 0.65rem;
+  color: #344054;
+  background: #f5f7fa;
+  vertical-align: middle;
+}
+
+.matriz .frequency-column {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 14rem;
+  min-width: 14rem;
+  max-width: 14rem;
+  background: #fff;
+  white-space: normal;
+}
+
+.matriz .frequency-heading {
+  z-index: 4;
+  background: #f5f7fa;
+}
+
+.matriz .frequency-cell {
+  vertical-align: middle;
+}
+
+.matriz .date-column {
+  width: 12rem;
+  min-width: 12rem;
+  max-width: 12rem;
+}
+
+.matriz .date-heading {
+  z-index: 3;
+  background: #f5f7fa;
+  vertical-align: top;
+}
+
+.matriz tbody th,
+.matriz tbody td {
+  padding: 0.5rem;
+}
+
+.day-name {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.date-heading .badge {
+  display: inline-block;
+  margin: 0 0.2rem 0.25rem 0;
+  font-size: 0.7rem;
+}
+
+.day-note {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.route-name,
+.route-meta {
+  display: block;
+}
+
+.route-name {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-meta {
+  margin-top: 0.15rem;
+  color: #667085;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+.frequency-cell .route-name {
+  font-weight: 650;
+}
+
+.frequency-cell .route-meta {
+  color: #344054;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.assignment-cell {
+  width: 12rem;
+  min-width: 12rem;
+  max-width: 12rem;
+  background: #fff;
+}
+
+.assignment-cell select {
+  min-width: 0;
+}
+
+.ret-row th {
+  background: #fff8e9 !important;
+}
+
+.ret-label small {
+  display: block;
+  margin-top: 0.2rem;
+  color: #8a6d2f;
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.ret-cell {
+  background: #fffcf5;
+}
+
+.suggested-cell {
+  background: #edf5ff;
+}
+
+.suggested-cell select {
+  border-color: #1677ff;
+  box-shadow: inset 0 0 0 1px #1677ff;
+}
+
+.locked-cell {
+  background: #f8fafc;
+}
+
+.matrix-help {
+  margin: 0.7rem 0 0;
+  color: #667085;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .page-heading,
+  .save-panel {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .page-heading > a,
+  .save-actions,
+  .save-actions .btn {
+    width: 100%;
+  }
+
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .matrix-frame {
+    max-height: 65vh;
+  }
+
+  .matriz .frequency-column {
+    width: 11rem;
+    min-width: 11rem;
+    max-width: 11rem;
+  }
+
+  .matriz .date-column,
+  .assignment-cell {
+    width: 10.5rem;
+    min-width: 10.5rem;
+    max-width: 10.5rem;
+  }
+}

@@ -1,0 +1,201 @@
+<main class="hojas-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">OPERACIÓN · PLANIFICACIÓN</span>
+      <h1>Hojas de ruta</h1>
+      <p>Organiza las rutas y paradas por grupo y fecha. Los cambios se guardan al confirmar.</p>
+    </div>
+    <a class="btn btn-primary"
+      [routerLink]="['/viajes/hojas-ruta/nueva']"
+      [queryParams]="{ grupoBusId: grupoBusId > 0 ? grupoBusId : null, fecha: desde }">
+      <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Nueva hoja manual
+    </a>
+  </header>
+
+  <section class="filter-panel" aria-label="Filtros de hojas de ruta">
+    <div class="filter-grid">
+      <div>
+        <label for="grupo" class="form-label">Grupo de buses</label>
+        <select id="grupo" class="form-select"
+          [ngModel]="grupoBusId"
+          (ngModelChange)="cambiarGrupo($event)"
+          [ngModelOptions]="{ standalone: true }"
+          [disabled]="cargandoGrupos || cargando || guardando">
+          <option [ngValue]="0">Selecciona un grupo</option>
+          <option *ngFor="let grupo of grupos" [ngValue]="grupo.id">{{ grupo.nombre }}</option>
+        </select>
+        <span *ngIf="cargandoGrupos" class="field-hint" role="status">Cargando grupos…</span>
+      </div>
+
+      <div>
+        <label for="desde" class="form-label">Desde</label>
+        <input id="desde" type="date" class="form-control"
+          [ngModel]="desde" (ngModelChange)="cambiarFechaInicio($event)"
+          [ngModelOptions]="{ standalone: true }" [disabled]="cargando || guardando">
+      </div>
+
+      <div>
+        <label class="form-label">Fin calculado</label>
+        <div class="form-control period-end" role="status">
+          {{ hasta ? etiquetaFecha(hasta) : 'Se calcula al consultar' }}
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-outline-primary align-self-end"
+        (click)="cargar()" [disabled]="cargando || guardando || grupoBusId === 0">
+        <i class="bi bi-search me-2" aria-hidden="true"></i>Consultar
+      </button>
+    </div>
+  </section>
+
+  <div *ngIf="error" class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+    <i class="bi bi-exclamation-circle-fill mt-1" aria-hidden="true"></i>
+    <div class="flex-grow-1">{{ error }}</div>
+    <button *ngIf="grupos.length === 0 && !cargandoGrupos" type="button"
+      class="btn btn-sm btn-outline-danger" (click)="cargarGrupos()">Reintentar</button>
+  </div>
+
+  <div *ngIf="grupos.length === 0 && !cargandoGrupos && !error"
+    class="empty-state" role="status">
+    <i class="bi bi-bus-front" aria-hidden="true"></i>
+    <h2>No hay grupos activos</h2>
+    <p>Activa o crea un grupo de buses para empezar a planificar.</p>
+    <button type="button" class="btn btn-outline-primary" (click)="cargarGrupos()">Volver a cargar</button>
+  </div>
+
+  <div *ngIf="grupos.length > 1 && grupoBusId === 0"
+    class="empty-state" role="status">
+    <i class="bi bi-list-check" aria-hidden="true"></i>
+    <h2>Elige un grupo para comenzar</h2>
+    <p>La matriz mostrará las hojas y unidades disponibles para el grupo seleccionado.</p>
+  </div>
+
+  <div *ngIf="cargando" class="loading-state" role="status" aria-live="polite">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+    <span>Cargando hojas, frecuencias y disponibilidad…</span>
+  </div>
+
+  <div *ngIf="mensaje" class="alert alert-success" role="status">
+    <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>{{ mensaje }}
+  </div>
+
+  <div *ngIf="matriz as m">
+    <div *ngIf="m.advertencia" class="alert alert-warning" role="status">
+      <i class="bi bi-info-circle-fill me-2" aria-hidden="true"></i>{{ m.advertencia }}
+    </div>
+    <div *ngIf="m.frecuencias.length === 0" class="alert alert-info">
+      No hay frecuencias activas. Puedes asignar las paradas desde la hoja manual.
+    </div>
+
+    <section class="save-panel" aria-label="Guardar planificación">
+      <div>
+        <strong>{{ diasModificados.length }} día(s) con cambios</strong>
+        <span *ngIf="diasModificados.length === 0" class="field-hint">
+          Edita una asignación o guarda las sugerencias para habilitar el botón.
+        </span>
+        <ul *ngIf="erroresDeGuardado.length > 0" class="save-errors">
+          <li *ngFor="let errorDia of erroresDeGuardado">{{ errorDia }}</li>
+        </ul>
+      </div>
+      <div class="save-actions">
+        <button type="button" class="btn btn-outline-secondary"
+          (click)="crearPeriodoConBoletos()"
+          [disabled]="cargando || guardando || m.frecuencias.length === 0">
+          <i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>Crear periodo y habilitar boletos
+        </button>
+        <button type="button" class="btn btn-primary"
+          (click)="guardar()" [disabled]="!puedeGuardar">
+          <span *ngIf="guardando" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </section>
+
+    <div class="matrix-toolbar">
+      <span><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>
+        {{ etiquetaFecha(desde) }} — {{ etiquetaFecha(hasta) }}</span>
+      <span class="legend-item"><span class="legend-dot suggested"></span>Sugerencia sin guardar</span>
+      <span class="legend-item"><span class="legend-dot conflict"></span>Conflicto de unidad</span>
+      <span class="scroll-hint">Desliza la tabla para recorrer los días</span>
+    </div>
+
+    <div class="table-responsive matrix-frame">
+      <table class="table table-bordered align-middle mb-0 matriz">
+        <thead>
+          <tr>
+            <th class="frequency-column frequency-heading">Ruta / Parada</th>
+            <th *ngFor="let dia of m.dias" class="date-column date-heading">
+              <span class="day-name">{{ etiquetaFecha(dia.fecha) }}</span>
+              <span *ngIf="dia.cerrada" class="badge text-bg-dark">Cerrada</span>
+              <span *ngIf="dia.hojaId === null" class="badge text-bg-light border text-dark">Nueva</span>
+
+              <span *ngIf="dia.serviciosPlanificados > 0 && dia.tieneViajes"
+                class="day-note text-success">Boletos disponibles</span>
+              <span *ngIf="dia.tieneVentasActivas" class="day-note text-warning-emphasis">
+                Hay boletos vendidos o reservados; edición bloqueada
+              </span>
+              <span *ngIf="dia.cerrada" class="day-note">Día cerrado</span>
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let frecuencia of m.frecuencias">
+            <th scope="row" class="frequency-column frequency-cell">
+              <span class="route-name">{{ frecuencia.ruta }}</span>
+              <span class="route-meta">{{ formatearHora(frecuencia.hora) }}</span>
+            </th>
+            <td *ngFor="let dia of m.dias" class="assignment-cell"
+              [class.locked-cell]="!puedeEditarDia(dia)"
+              [class.suggested-cell]="dia.sugerido.has('S:' + frecuencia.id)">
+              <select class="form-select form-select-sm"
+                [ngModel]="dia.servicio.get(frecuencia.id) ?? null"
+                (ngModelChange)="setServicio(dia, frecuencia.id, $event)"
+                [ngModelOptions]="{ standalone: true }"
+                [disabled]="!puedeEditarDia(dia)"
+                [class.is-invalid]="repetido(dia, dia.servicio.get(frecuencia.id) ?? null)"
+                [attr.aria-label]="'Unidad para ' + frecuencia.ruta + ', ' + formatearHora(frecuencia.hora) + ', ' + dia.fecha">
+                <option [ngValue]="null">Sin asignar</option>
+                <option *ngFor="let opcion of opciones(dia, dia.servicio.get(frecuencia.id) ?? null, true)"
+                  [ngValue]="opcion.busId">
+                  {{ opcion.etiqueta }}
+                </option>
+              </select>
+            </td>
+          </tr>
+
+          <tr *ngFor="let reten of m.retenesIdx" class="ret-row">
+            <th scope="row" class="frequency-column frequency-cell ret-label">
+              <span>Parada {{ reten + 1 }}</span>
+              <small>Descanso y reserva</small>
+            </th>
+            <td *ngFor="let dia of m.dias" class="assignment-cell ret-cell"
+              [class.locked-cell]="!puedeEditarDia(dia)"
+              [class.suggested-cell]="dia.sugerido.has('R:' + reten)">
+              <select class="form-select form-select-sm"
+                [ngModel]="dia.reten[reten] ?? null"
+                (ngModelChange)="setReten(dia, reten, $event)"
+                [ngModelOptions]="{ standalone: true }"
+                [disabled]="!puedeEditarDia(dia)"
+                [class.is-invalid]="repetido(dia, dia.reten[reten] ?? null)"
+                [attr.aria-label]="'Bus de parada ' + (reten + 1) + ', ' + dia.fecha">
+                <option [ngValue]="null">Sin asignar</option>
+                <option *ngFor="let opcion of opciones(dia, dia.reten[reten] ?? null, false)"
+                  [ngValue]="opcion.busId">
+                  {{ opcion.etiqueta }}
+                </option>
+              </select>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <p class="matrix-help">
+      El periodo se calcula desde la fecha de inicio. Cada bus rota una fila por día y pasa por las paradas
+      antes de reiniciar el ciclo. Al elegir un bus de Parada en una ruta, ambos se intercambian automáticamente.
+      Los cambios se bloquean al cerrar el día o cuando ya existen boletos vendidos o reservados.
+    </p>
+  </div>
+</main>
