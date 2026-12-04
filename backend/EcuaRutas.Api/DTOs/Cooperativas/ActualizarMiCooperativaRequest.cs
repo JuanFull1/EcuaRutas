@@ -14,6 +14,9 @@ public class ActualizarMiCooperativaRequest
     )]
     public string Nombre { get; set; } = string.Empty;
 
+    [StringLength(13, ErrorMessage = "El RUC debe tener 13 digitos.")]
+    public string? Ruc { get; set; }
+
     [StringLength(
         2000,
         ErrorMessage = "La descripción no puede superar los 2000 caracteres."
