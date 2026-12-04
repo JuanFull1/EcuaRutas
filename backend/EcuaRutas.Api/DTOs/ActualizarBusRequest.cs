@@ -34,7 +34,7 @@ public class ActualizarBusRequest
     [Range(1, 2, ErrorMessage = "Los pisos deben ser 1 o 2.")]
     public int Pisos { get; set; } = 1;
 
-    [Range(1, 32767, ErrorMessage = "La capacidad debe ser mayor a 0.")]
+    // Compatibilidad con clientes anteriores. La capacidad se calcula de la plantilla.
     public int Capacidad { get; set; }
 
     public bool TieneBanio { get; set; }

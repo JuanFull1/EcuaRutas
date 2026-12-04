@@ -9,6 +9,8 @@ public class CrearBusRequest
 
     public long? GrupoBusId { get; set; }
 
+    [Required(ErrorMessage = "Debe seleccionar una plantilla de asientos.")]
+    [Range(1, long.MaxValue, ErrorMessage = "La plantilla no es valida.")]
     public long? PlantillaId { get; set; }
 
     [Required(ErrorMessage = "El número interno es obligatorio.")]
@@ -37,7 +39,7 @@ public class CrearBusRequest
     [Range(1, 2, ErrorMessage = "Los pisos deben ser 1 o 2.")]
     public int Pisos { get; set; } = 1;
 
-    [Range(1, 32767, ErrorMessage = "La capacidad debe ser mayor a 0.")]
+    // Compatibilidad con clientes anteriores. La capacidad se calcula de la plantilla.
     public int Capacidad { get; set; }
 
     public bool TieneBanio { get; set; }

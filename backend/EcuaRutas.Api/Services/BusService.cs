@@ -48,76 +48,93 @@ public class BusService : IBusService
 
     public async Task<BusDto> CrearAsync(CrearBusRequest request, CancellationToken ct = default)
     {
-        await ValidarReferenciasAsync(request.CooperativaId, request.GrupoBusId, null, ct);
+        if (!request.PlantillaId.HasValue || request.PlantillaId.Value < 1)
+            throw new ConflictoException("Seleccione una plantilla de asientos.");
+
+        await ValidarReferenciasAsync(request.CooperativaId, request.GrupoBusId, request.PlantillaId, ct);
+        var plantilla = await _db.PlantillasBus.AsNoTracking()
+            .FirstAsync(p => p.Id == request.PlantillaId.Value, ct);
+        var asientos = await _db.PlantillaAsientos.AsNoTracking()
+            .Where(a => a.PlantillaId == plantilla.Id)
+            .OrderBy(a => a.Id).ToListAsync(ct);
+        var activos = asientos.Count(a => a.Activo);
+        if (activos is < 1 or > 32767)
+            throw new ConflictoException("La plantilla debe tener asientos activos.");
+
         var numeroInterno = request.NumeroInterno.Trim();
         var placa = request.Placa.Trim().ToUpperInvariant();
         await ValidarDuplicadosAsync(request.CooperativaId, numeroInterno, placa, null, ct);
-        
+        var chasis = await NormalizarMarcaAsync(request.MarcaChasis, "CHASIS", null, ct);
+        var carroceria = await NormalizarMarcaAsync(request.MarcaCarroceria, "CARROCERIA", null, ct);
+
+        // El bus y sus asientos se crean en un solo SaveChanges de EF Core.
+        // Esto evita dejar buses nuevos sin asientos cuando se interrumpe la asignacion.
         var bus = new Bus
         {
             CooperativaId = request.CooperativaId,
             GrupoBusId = request.GrupoBusId,
+            PlantillaId = plantilla.Id,
             NumeroInterno = numeroInterno,
             Placa = placa,
-            MarcaChasis = request.MarcaChasis,
-            MarcaCarroceria = request.MarcaCarroceria,
-            Modelo = request.Modelo,
+            Color = null,
+            MarcaChasis = chasis,
+            MarcaCarroceria = carroceria,
+            Modelo = request.Modelo?.Trim(),
             Anio = (short?)request.Anio,
-            Pisos = (short)request.Pisos,
-            Capacidad = (short)request.Capacidad,
-            TieneBanio = request.TieneBanio,
-            FotoUrl = request.FotoUrl,
+            Pisos = plantilla.Pisos,
+            Capacidad = (short)activos,
+            TieneBanio = plantilla.TieneBanio,
             Estado = EstadosBus.Activo,
-            CreadoEn = DateTime.UtcNow
+            CreadoEn = DateTime.UtcNow,
+            AsientosBus = asientos.Select(a => new AsientosBu
+            {
+                TipoAsientoId = a.TipoAsientoId,
+                Numero = a.Numero,
+                Piso = a.Piso,
+                Fila = a.Fila,
+                Columna = a.Columna,
+                Activo = a.Activo
+            }).ToList()
         };
 
         _db.Buses.Add(bus);
         await _db.SaveChangesAsync(ct);
-
         return Mapear(bus);
     }
 
     public async Task<BusDto?> ActualizarAsync(long id, ActualizarBusRequest request, CancellationToken ct = default)
     {
         var bus = await _db.Buses.FirstOrDefaultAsync(b => b.Id == id, ct);
-        if (bus is null)
-            return null;
+        if (bus is null) return null;
+
         await ValidarReferenciasAsync(bus.CooperativaId, request.GrupoBusId, null, ct);
         var numeroInterno = request.NumeroInterno.Trim();
         var placa = request.Placa.Trim().ToUpperInvariant();
         await ValidarDuplicadosAsync(bus.CooperativaId, numeroInterno, placa, id, ct);
+        var chasis = await NormalizarMarcaAsync(request.MarcaChasis, "CHASIS", bus.MarcaChasis, ct);
+        var carroceria = await NormalizarMarcaAsync(request.MarcaCarroceria, "CARROCERIA", bus.MarcaCarroceria, ct);
 
         var cambiaDatosProtegidos =
             bus.GrupoBusId != request.GrupoBusId ||
             bus.NumeroInterno != numeroInterno ||
             bus.Placa != placa ||
-            bus.Pisos != request.Pisos ||
-            bus.Capacidad != request.Capacidad ||
-            bus.TieneBanio != request.TieneBanio ||
             (bus.Estado != request.Estado && request.Estado == EstadosBus.Inactivo);
 
-        if (cambiaDatosProtegidos &&
-            await ProteccionBoletosVendidos.EnBusAsync(_db, id, ct))
+        if (cambiaDatosProtegidos && await ProteccionBoletosVendidos.EnBusAsync(_db, id, ct))
             throw new ConflictoException(
-                "No se puede modificar la identidad, la estructura o desactivar un bus con boletos vendidos.");
+                "No se puede modificar la identidad ni desactivar un bus con boletos vendidos.");
 
         bus.GrupoBusId = request.GrupoBusId;
-        // La plantilla solo cambia al asignarla al bus (copia sus asientos); aquí se conserva.
         bus.NumeroInterno = numeroInterno;
         bus.Placa = placa;
-        bus.Color = request.Color;
-        bus.MarcaChasis = request.MarcaChasis;
-        bus.MarcaCarroceria = request.MarcaCarroceria;
-        bus.Modelo = request.Modelo;
+        bus.MarcaChasis = chasis;
+        bus.MarcaCarroceria = carroceria;
+        bus.Modelo = request.Modelo?.Trim();
         bus.Anio = (short?)request.Anio;
-        bus.Pisos = (short)request.Pisos;
-        bus.Capacidad = (short)request.Capacidad;
-        bus.TieneBanio = request.TieneBanio;
-        bus.FotoUrl = request.FotoUrl;
         bus.Estado = request.Estado;
-
+        // Capacidad, pisos y bano provienen de la plantilla; color y foto no se reescriben.
+        // La fotografia solo se sustituye por el endpoint protegido de subida.
         await _db.SaveChangesAsync(ct);
-
         return Mapear(bus);
     }
 
@@ -158,7 +175,8 @@ public class BusService : IBusService
 
         if (plantillaId.HasValue)
         {
-            var existePlantilla = await _db.PlantillasBus.AnyAsync(p => p.Id == plantillaId.Value, ct);
+            var existePlantilla = await _db.PlantillasBus.AnyAsync(p => p.Id == plantillaId.Value && p.Activa
+                && (p.CooperativaId == null || p.CooperativaId == cooperativaId), ct);
             if (!existePlantilla)
                 throw new RecursoNoEncontradoException($"No existe la plantilla con id {plantillaId.Value}.");
         }
@@ -181,6 +199,22 @@ public class BusService : IBusService
         if (numeroRepetido)
             throw new ConflictoException(
                 $"Ya existe un bus con el número interno '{numeroInterno}' en esta cooperativa.");
+    }
+
+    private async Task<string?> NormalizarMarcaAsync(
+        string? nombre, string tipo, string? anterior, CancellationToken ct)
+    {
+        var limpio = nombre?.Trim();
+        if (string.IsNullOrWhiteSpace(limpio)) return null;
+        if (string.Equals(limpio, anterior, StringComparison.OrdinalIgnoreCase))
+            return anterior;
+
+        var minuscula = limpio.ToLowerInvariant();
+        var marca = await _db.MarcasBusCatalogo.AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Tipo == tipo && m.Activo && m.Nombre.ToLower() == minuscula, ct);
+        if (marca is null)
+            throw new ConflictoException($"La marca de {tipo.ToLowerInvariant()} debe seleccionarse del catalogo vigente.");
+        return marca.Nombre;
     }
 
     private static BusDto Mapear(Bus bus) => new()
