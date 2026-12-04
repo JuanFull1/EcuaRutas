@@ -67,7 +67,7 @@ public class RutaService : IRutaService
             await _context.Database
                 .BeginTransactionAsync(ct);
 
-        await ValidarLugaresAsync(
+        var (origen, destino) = await ValidarLugaresAsync(
             request.OrigenLugarId,
             request.DestinoLugarId,
             true,
@@ -78,7 +78,7 @@ public class RutaService : IRutaService
             new Ruta
             {
                 Nombre =
-                    request.Nombre.Trim(),
+                    GenerarNombreRuta(origen, destino),
 
                 OrigenLugarId =
                     request.OrigenLugarId,
@@ -337,8 +337,15 @@ public class RutaService : IRutaService
              */
             await _context.SaveChangesAsync(ct);
 
+            var (lugarOrigen, lugarDestino) = await ValidarLugaresAsync(
+                request.OrigenLugarId,
+                request.DestinoLugarId,
+                request.Activa,
+                ct
+            );
+
             ruta.Nombre =
-                request.Nombre.Trim();
+                GenerarNombreRuta(lugarOrigen, lugarDestino);
 
             ruta.OrigenLugarId =
                 request.OrigenLugarId;
@@ -351,13 +358,6 @@ public class RutaService : IRutaService
 
             ruta.Activa =
                 request.Activa;
-
-            await ValidarLugaresAsync(
-                request.OrigenLugarId,
-                request.DestinoLugarId,
-                request.Activa,
-                ct
-            );
 
             var nuevasParadas =
                 new List<RutaParada>();
@@ -475,7 +475,7 @@ public class RutaService : IRutaService
                     request.DestinoLugarId
             );
 
-        await ValidarLugaresAsync(
+        var (lugarOrigenActual, lugarDestinoActual) = await ValidarLugaresAsync(
             request.OrigenLugarId,
             request.DestinoLugarId,
             exigirActivos,
@@ -483,7 +483,7 @@ public class RutaService : IRutaService
         );
 
         ruta.Nombre =
-            request.Nombre.Trim();
+            GenerarNombreRuta(lugarOrigenActual, lugarDestinoActual);
 
         ruta.OrigenLugarId =
             request.OrigenLugarId;
@@ -538,52 +538,34 @@ public class RutaService : IRutaService
         return true;
     }
 
-    private async Task
+    public static string GenerarNombreRuta(Lugare origen, Lugare destino)
+        => $"{origen.Nombre} - {destino.Nombre}";
+
+    private async Task<(Lugare Origen, Lugare Destino)>
         ValidarLugaresAsync(
             long origenId,
             long destinoId,
             bool exigirActivos,
             CancellationToken ct)
     {
-       var lugares =
-    await _context.Lugares
-        .FromSqlInterpolated(
-            $"SELECT * FROM lugares WHERE id = {origenId} OR id = {destinoId} ORDER BY id FOR SHARE"
-        )
-        .AsNoTracking()
-        .ToListAsync(ct);
+        var origen = await _context.Lugares.FindAsync([origenId], ct);
+        var destino = await _context.Lugares.FindAsync([destinoId], ct);
 
-        if (
-            !lugares.Any(
-                l => l.Id == origenId)
-        )
-        {
-            throw new RecursoNoEncontradoException(
-                $"No existe el lugar de origen con id {origenId}."
-            );
-        }
+        if (origen is null || destino is null)
+            throw new ReglaNegocioException(400, "Origen o destino no válido.");
 
-        if (
-            !lugares.Any(
-                l => l.Id == destinoId)
-        )
-        {
-            throw new RecursoNoEncontradoException(
-                $"No existe el lugar de destino con id {destinoId}."
-            );
-        }
+        if (origenId == destinoId)
+            throw new ReglaNegocioException(400, "El origen y el destino no pueden ser iguales.");
 
-        if (
-            exigirActivos &&
-            lugares.Any(
-                l => !l.Activo)
-        )
+        if (exigirActivos && (!origen.Activo || !destino.Activo))
         {
             throw new ConflictoException(
                 "El origen y el destino deben estar activos " +
                 "para habilitar la ruta."
             );
         }
+
+        return (origen, destino);
     }
 
     private static RutaDto

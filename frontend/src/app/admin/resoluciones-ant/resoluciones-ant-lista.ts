@@ -42,6 +42,7 @@ export class ResolucionesAntLista implements OnInit {
   readonly pendienteBaja = signal<ResolucionAntDto | null>(null);
   readonly busqueda = signal('');
   readonly filtroEstado = signal('');
+  readonly filtroCooperativa = signal('');
   readonly pagina = signal(1);
   readonly tamanoPagina = 10;
   readonly enlaceDocumento = enlaceDocumento;
@@ -51,23 +52,29 @@ export class ResolucionesAntLista implements OnInit {
   readonly cooperativasPorId = computed(() => new Map(this.cooperativas().map(c => [c.id, c.nombre])));
   readonly filtradas = computed(() => {
     const texto = this.busqueda().trim().toLocaleLowerCase('es');
+    const cooperativaFiltro = this.filtroCooperativa();
     return this.resoluciones().filter(r =>
       `${r.numeroResolucion} ${this.nombreCooperativa(r.cooperativaId)} ${r.cooperativaId}`.toLocaleLowerCase('es').includes(texto) &&
-      (this.filtroEstado() === '' || r.activa === (this.filtroEstado() === 'activa')));
+      (this.filtroEstado() === '' || r.activa === (this.filtroEstado() === 'activa')) &&
+      (cooperativaFiltro === '' || r.cooperativaId === Number(cooperativaFiltro)));
   });
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.filtradas().length / this.tamanoPagina)));
   readonly paginaActual = computed(() => Math.max(1, Math.min(this.pagina(), this.totalPaginas())));
   readonly filasPagina = computed(() => this.filtradas().slice((this.paginaActual() - 1) * this.tamanoPagina, this.paginaActual() * this.tamanoPagina));
 
-  puedeGestionar(): boolean { return this.auth.tieneRol('COOPERATIVA'); }
+  puedeGestionar(): boolean { return this.auth.tieneRol('ADMIN'); }
+  puedeConsultar(): boolean { return this.auth.tieneRol('ADMIN') || this.auth.tieneRol('COOPERATIVA'); }
 
   ngOnInit(): void { this.cargar(); }
 
   cargar(): void {
-    if (!this.puedeGestionar() || this.ocupado() || this.panelAbierto()) return;
+    if (!this.puedeConsultar() || this.ocupado() || this.panelAbierto()) return;
     this.cargando.set(true);
     this.error.set(null);
-    this.servicio.listar().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.cargando.set(false))).subscribe({
+    const cooperativaId = this.puedeGestionar() && this.filtroCooperativa()
+      ? Number(this.filtroCooperativa())
+      : undefined;
+    this.servicio.listar(cooperativaId).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.cargando.set(false))).subscribe({
       next: datos => this.resoluciones.set(datos),
       error: (error: unknown) => this.error.set(mensajeErrorResolucion(error))
     });
@@ -76,7 +83,7 @@ export class ResolucionesAntLista implements OnInit {
   }
 
   cargarCooperativas(): void {
-    if (!this.puedeGestionar() || this.cargandoCooperativas() || this.guardando() || this.desactivando()) return;
+    if (!this.puedeConsultar() || this.cargandoCooperativas() || this.guardando() || this.desactivando()) return;
     this.cargandoCooperativas.set(true);
     this.errorCooperativas.set(null);
     this.catalogo.listarCooperativas().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.cargandoCooperativas.set(false))).subscribe({
@@ -88,7 +95,12 @@ export class ResolucionesAntLista implements OnInit {
   nombreCooperativa(id: number): string { return this.cooperativasPorId().get(id) ?? `Cooperativa #${id} (nombre no disponible)`; }
   buscar(valor: string): void { this.busqueda.set(valor); this.pagina.set(1); }
   filtrarEstado(valor: string): void { this.filtroEstado.set(valor); this.pagina.set(1); }
-  limpiarFiltros(): void { this.buscar(''); this.filtrarEstado(''); }
+  filtrarCooperativa(valor: string): void {
+    this.filtroCooperativa.set(valor);
+    this.pagina.set(1);
+    this.cargar();
+  }
+  limpiarFiltros(): void { this.buscar(''); this.filtrarEstado(''); this.filtrarCooperativa(''); }
   cambiarPagina(desplazamiento: number): void { this.pagina.set(Math.max(1, Math.min(this.paginaActual() + desplazamiento, this.totalPaginas()))); }
 
   nueva(): void {

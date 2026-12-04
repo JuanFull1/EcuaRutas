@@ -83,6 +83,16 @@ public class RutasController : ControllerBase
                 }
             );
         }
+        catch (ReglaNegocioException ex)
+        {
+            return StatusCode(
+                ex.StatusCode,
+                new
+                {
+                    mensaje = ex.Message
+                }
+            );
+        }
         catch (ConflictoException ex)
         {
             return Conflict(
@@ -126,6 +136,16 @@ public class RutasController : ControllerBase
         catch (RecursoNoEncontradoException ex)
         {
             return NotFound(
+                new
+                {
+                    mensaje = ex.Message
+                }
+            );
+        }
+        catch (ReglaNegocioException ex)
+        {
+            return StatusCode(
+                ex.StatusCode,
                 new
                 {
                     mensaje = ex.Message

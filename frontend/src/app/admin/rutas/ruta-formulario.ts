@@ -10,9 +10,6 @@ export type GuardarRuta =
   | { modo: 'crear'; datos: CrearRutaDto }
   | { modo: 'editar'; id: number; datos: ActualizarRutaDto };
 
-const nombreRequerido: ValidatorFn = control =>
-  typeof control.value === 'string' && control.value.trim() !== '' ? null : { required: true };
-
 const identificadorValido: ValidatorFn = control =>
   control.value === null || (Number.isInteger(control.value) && control.value > 0)
     ? null : { identificador: true };
@@ -44,7 +41,6 @@ export class RutaFormulario implements OnInit, OnChanges, AfterViewInit {
     : this.lugares());
 
   readonly form = this.fb.group({
-    nombre: this.fb.nonNullable.control('', [nombreRequerido, Validators.maxLength(200)]),
     origenLugarId: this.fb.control<number | null>(null, [Validators.required, identificadorValido]),
     destinoLugarId: this.fb.control<number | null>(null, [Validators.required, identificadorValido]),
     tipoViaje: this.fb.nonNullable.control<TipoViaje | ''>('', [Validators.required, Validators.pattern(/^(DIRECTO|CON_PARADAS)$/)]),
@@ -75,7 +71,6 @@ export class RutaFormulario implements OnInit, OnChanges, AfterViewInit {
   ngOnInit(): void {
     const ruta = this.ruta();
     if (ruta !== null) this.form.reset({
-      nombre: ruta.nombre,
       origenLugarId: ruta.origenLugarId,
       destinoLugarId: ruta.destinoLugarId,
       tipoViaje: ruta.tipoViaje,
@@ -101,6 +96,12 @@ export class RutaFormulario implements OnInit, OnChanges, AfterViewInit {
     return this.lugares().some(lugar => lugar.id === id);
   }
 
+  get nombreRuta(): string {
+    const origen = this.lugares().find(lugar => lugar.id === this.form.controls.origenLugarId.value);
+    const destino = this.lugares().find(lugar => lugar.id === this.form.controls.destinoLugarId.value);
+    return origen && destino ? `${origen.nombre} - ${destino.nombre}` : '';
+  }
+
   guardar(): void {
     if (this.guardando() || !this.autorizado() || this.cargandoLugares() || this.errorLugares()) return;
     this.form.updateValueAndValidity();
@@ -111,7 +112,6 @@ export class RutaFormulario implements OnInit, OnChanges, AfterViewInit {
     const valor = this.form.getRawValue();
     if (valor.origenLugarId === null || valor.destinoLugarId === null || valor.tipoViaje === '') return;
     const datos: CrearRutaDto = {
-      nombre: valor.nombre.trim(),
       origenLugarId: valor.origenLugarId,
       destinoLugarId: valor.destinoLugarId,
       tipoViaje: valor.tipoViaje

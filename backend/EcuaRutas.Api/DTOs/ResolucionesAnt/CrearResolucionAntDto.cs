@@ -7,6 +7,7 @@ namespace EcuaRutas.Api.DTOs.ResolucionesAnt;
 // existencia/estado de la cooperativa se comprobarán en los servicios del PR 6.
 public class CrearResolucionAntDto
 {
+    [Required]
     [Range(typeof(long), "1", "9223372036854775807")]
     public required long CooperativaId { get; set; }
 

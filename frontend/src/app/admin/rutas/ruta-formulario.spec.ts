@@ -25,7 +25,7 @@ describe('RutaFormulario', () => {
   function preparar(edicion: RutaDto | null = null): void {
     fixture.componentRef.setInput('ruta', edicion);
     fixture.detectChanges();
-    if (edicion === null) componente.form.patchValue({ nombre: 'Quito – Cuenca', origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'DIRECTO' });
+    if (edicion === null) componente.form.patchValue({ origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'DIRECTO' });
   }
 
   it('rechaza todos los campos obligatorios vacíos y muestra errores al enviar', () => {
@@ -34,18 +34,17 @@ describe('RutaFormulario', () => {
     componente.guardar();
     fixture.detectChanges();
     expect(componente.form.invalid).toBe(true);
-    expect(componente.form.controls.nombre.touched).toBe(true);
+    expect(componente.form.controls.origenLugarId.touched).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Selecciona un lugar de origen existente');
     expect(emitir).not.toHaveBeenCalled();
   });
 
-  it('valida nombre sin espacios, máximo de 200 caracteres y el enum real', () => {
+  it('genera el nombre desde origen y destino y valida el enum real', () => {
     preparar();
-    componente.form.patchValue({ nombre: '   ' });
-    expect(componente.form.controls.nombre.invalid).toBe(true);
-    componente.form.patchValue({ nombre: 'A'.repeat(201) });
-    expect(componente.form.controls.nombre.invalid).toBe(true);
-    componente.form.patchValue({ nombre: 'A'.repeat(200), tipoViaje: 'DIRECTO' });
+    expect(componente.nombreRuta).toBe('Quito - Cuenca');
+    componente.form.controls.destinoLugarId.setValue(null);
+    expect(componente.nombreRuta).toBe('');
+    componente.form.controls.destinoLugarId.setValue(22);
     expect(componente.form.valid).toBe(true);
     componente.form.controls.tipoViaje.setValue('OTRO' as 'DIRECTO');
     expect(componente.form.controls.tipoViaje.invalid).toBe(true);
@@ -82,22 +81,22 @@ describe('RutaFormulario', () => {
     preparar();
     const recibido: GuardarRuta[] = [];
     componente.guardarRuta.subscribe(evento => recibido.push(evento));
-    componente.form.controls.nombre.setValue(' Quito – Cuenca ');
     componente.guardar();
     expect(recibido).toEqual([{
-      modo: 'crear', datos: { nombre: 'Quito – Cuenca', origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'DIRECTO' }
+      modo: 'crear', datos: { origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'DIRECTO' }
     }]);
   });
 
   it('precarga edición sin perder false y emite ActualizarRutaDto con el ID original', () => {
     preparar(ruta);
     expect(componente.form.getRawValue()).toEqual({
-      nombre: ruta.nombre, origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'CON_PARADAS', activa: false
+      origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'CON_PARADAS', activa: false
     });
     const emitir = vi.spyOn(componente.guardarRuta, 'emit');
     componente.guardar();
-    const { id, ...datos } = ruta;
-    expect(emitir).toHaveBeenCalledExactlyOnceWith({ modo: 'editar', id, datos });
+    expect(emitir).toHaveBeenCalledExactlyOnceWith({
+      modo: 'editar', id: ruta.id, datos: { origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'CON_PARADAS', activa: false }
+    });
   });
 
   it('exige lugares activos al crear', () => {
@@ -108,7 +107,7 @@ describe('RutaFormulario', () => {
 
   it('permite conservar extremos inactivos al editar metadatos de una ruta activa', () => {
     preparar({ ...ruta, destinoLugarId: 33, activa: true });
-    componente.form.controls.nombre.setValue('Nuevo nombre');
+    componente.form.controls.tipoViaje.setValue('DIRECTO');
     expect(componente.form.valid).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Loja');
   });
@@ -138,7 +137,7 @@ describe('RutaFormulario', () => {
     fixture.componentRef.setInput('lugares', lugares.filter(lugar => lugar.id !== 22));
     fixture.detectChanges();
     expect(componente.form.hasError('destinoInexistente')).toBe(true);
-    expect(componente.form.controls.nombre.value).toBe('Quito – Cuenca');
+    expect(componente.form.controls.origenLugarId.value).toBe(11);
   });
 
   it('explica los estados sin lugares o con menos de dos activos', () => {

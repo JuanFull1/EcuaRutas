@@ -10,8 +10,8 @@ describe('RutaService', () => {
   let servicio: RutaService;
   let http: HttpTestingController;
   const url = `${API_URL}/rutas`;
-  const datos: CrearRutaDto = { nombre: 'Quito – Cuenca', origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'DIRECTO' };
-  const ruta: RutaDto = { ...datos, id: 7, activa: false };
+  const datos: CrearRutaDto = { origenLugarId: 11, destinoLugarId: 22, tipoViaje: 'DIRECTO' };
+  const ruta: RutaDto = { ...datos, id: 7, nombre: 'Quito – Cuenca', activa: false };
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });

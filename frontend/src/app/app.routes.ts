@@ -91,6 +91,27 @@ export const routes: Routes = [
       },
 
       {
+        path: 'lugares',
+        loadComponent: () =>
+          import('./admin/lugares/lugares-lista')
+            .then(m => m.LugaresLista)
+      },
+
+      {
+        path: 'resoluciones-ant',
+        loadComponent: () =>
+          import('./admin/resoluciones-ant/resoluciones-ant-lista')
+            .then(m => m.ResolucionesAntLista)
+      },
+
+      {
+        path: 'mapas/lugares',
+        loadComponent: () =>
+          import('./admin/mapas/lugares/lugares-mapa')
+            .then(m => m.LugaresMapa)
+      },
+
+      {
         path: '',
         pathMatch: 'full',
         redirectTo: 'inicio'
@@ -144,6 +165,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./cooperativas/oficinistas/oficinistas-cooperativa')
             .then(m => m.OficinistasCooperativa)
+      },
+
+      {
+        path: 'gestion-unidades',
+
+        loadComponent: () =>
+          import(
+            './cooperativas/gestion-unidades/gestion-unidades'
+          )
+            .then(
+              m => m.GestionUnidades
+            )
       },
 
       {
@@ -299,6 +332,18 @@ export const routes: Routes = [
           )
             .then(
               m => m.PlantillasLista
+            )
+      },
+
+      {
+        path: 'gestion-transito',
+
+        loadComponent: () =>
+          import(
+            './cooperativas/gestion-transito/gestion-transito'
+          )
+            .then(
+              m => m.GestionTransito
             )
       },
 

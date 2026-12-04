@@ -10,33 +10,42 @@ namespace EcuaRutas.Api.Controllers;
 
 [ApiController]
 [Route("api/resoluciones-ant")]
-[Authorize(Roles = "COOPERATIVA")]
 public class ResolucionesAntController(
     IResolucionAntService service,
     ILogger<ResolucionesAntController>? logger = null)
     : ControllerBase
 {
     [HttpGet]
+    [Authorize(Roles = "COOPERATIVA,ADMIN")]
     public Task<IActionResult> Listar(
-        CancellationToken ct)
+        CancellationToken ct,
+        [FromQuery] long? cooperativaId = null)
         => Ejecutar(async () =>
         {
-            var cooperativaId =
-                ObtenerCooperativaId();
-
             var resoluciones =
                 await service.ListarAsync(ct);
 
+            if (User?.IsInRole("COOPERATIVA") == true)
+            {
+                var cooperativaActual =
+                    ObtenerCooperativaId();
+
+                return Ok(
+                    resoluciones.Where(
+                        r => r.CooperativaId == cooperativaActual
+                    )
+                );
+            }
+
             return Ok(
-                resoluciones.Where(
-                    r =>
-                        r.CooperativaId ==
-                        cooperativaId
-                )
+                cooperativaId.HasValue
+                    ? resoluciones.Where(r => r.CooperativaId == cooperativaId.Value)
+                    : resoluciones
             );
         });
 
     [HttpGet("{id:long}")]
+    [Authorize(Roles = "COOPERATIVA,ADMIN")]
     public Task<IActionResult> Obtener(
         long id,
         CancellationToken ct)
@@ -44,36 +53,34 @@ public class ResolucionesAntController(
         {
             ValidarId(id);
 
-            var cooperativaId =
-                ObtenerCooperativaId();
-
             var resultado =
                 await service.ObtenerAsync(
                     id,
                     ct
                 );
 
-            if (
-                resultado is null ||
-                resultado.CooperativaId !=
-                    cooperativaId
-            )
+            if (resultado is null)
             {
                 return NotFound();
+            }
+
+            if (User?.IsInRole("COOPERATIVA") == true)
+            {
+                var cooperativaActual = ObtenerCooperativaId();
+                if (resultado.CooperativaId != cooperativaActual)
+                    return NotFound();
             }
 
             return Ok(resultado);
         });
 
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public Task<IActionResult> Crear(
         CrearResolucionAntDto dto,
         CancellationToken ct)
         => Ejecutar(async () =>
         {
-            dto.CooperativaId =
-                ObtenerCooperativaId();
-
             var resultado =
                 await service.CrearAsync(
                     dto,
@@ -91,6 +98,7 @@ public class ResolucionesAntController(
         });
 
     [HttpPut("{id:long}")]
+    [Authorize(Roles = "ADMIN")]
     public Task<IActionResult> Actualizar(
         long id,
         ActualizarResolucionAntDto dto,
@@ -99,26 +107,16 @@ public class ResolucionesAntController(
         {
             ValidarId(id);
 
-            var cooperativaId =
-                ObtenerCooperativaId();
-
             var existente =
                 await service.ObtenerAsync(
                     id,
                     ct
                 );
 
-            if (
-                existente is null ||
-                existente.CooperativaId !=
-                    cooperativaId
-            )
+            if (existente is null)
             {
                 return NotFound();
             }
-
-            dto.CooperativaId =
-                cooperativaId;
 
             var resultado =
                 await service.ActualizarAsync(
@@ -133,6 +131,7 @@ public class ResolucionesAntController(
         });
 
     [HttpDelete("{id:long}")]
+    [Authorize(Roles = "ADMIN")]
     public Task<IActionResult> DarDeBaja(
         long id,
         CancellationToken ct)
@@ -140,20 +139,13 @@ public class ResolucionesAntController(
         {
             ValidarId(id);
 
-            var cooperativaId =
-                ObtenerCooperativaId();
-
             var existente =
                 await service.ObtenerAsync(
                     id,
                     ct
                 );
 
-            if (
-                existente is null ||
-                existente.CooperativaId !=
-                    cooperativaId
-            )
+            if (existente is null)
             {
                 return NotFound();
             }

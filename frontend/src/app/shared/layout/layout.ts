@@ -144,6 +144,18 @@ export class Layout {
             },
 
             {
+              texto: 'Lugares',
+              icono: 'bi-geo-alt',
+              ruta: '/admin/lugares'
+            },
+
+            {
+              texto: 'Resoluciones ANT',
+              icono: 'bi-file-earmark-text',
+              ruta: '/admin/resoluciones-ant'
+            },
+
+            {
               texto: 'Roles',
               icono: 'bi-person-gear',
               ruta: '/admin/roles'
@@ -183,66 +195,16 @@ export class Layout {
             },
 
             {
-              texto: 'Buses',
+              texto: 'Gestionar unidades',
               icono: 'bi-bus-front',
               ruta:
-                '/cooperativas/buses'
+                '/cooperativas/gestion-unidades'
             },
 
             {
-              texto: 'Grupos',
-              icono: 'bi-collection',
-              ruta:
-                '/cooperativas/grupos'
-            },
-
-            {
-              texto: 'Plantillas',
-              icono: 'bi-grid-3x3-gap',
-              ruta:
-                '/cooperativas/plantillas'
-            },
-            {
-              texto: 'Tipos de asiento',
-              icono: 'bi-tags',
-              ruta: '/cooperativas/tipos-asiento'
-            },
-
-            {
-              texto: 'Lugares',
-              icono: 'bi-geo-alt',
-              ruta:
-                '/cooperativas/lugares'
-            },
-
-            {
-              texto: 'Rutas',
-              icono: 'bi-signpost-2',
-              ruta:
-                '/cooperativas/rutas'
-            },
-
-            {
-              texto: 'Paradas',
-              icono: 'bi-pin-map',
-              ruta:
-                '/cooperativas/paradas'
-            },
-
-            {
-              texto: 'Mapa de lugares',
-              icono: 'bi-map',
-              ruta:
-                '/cooperativas/mapas/lugares'
-            },
-
-            {
-              texto:
-                'Mapa de rutas y paradas',
-              icono:
-                'bi-signpost-split',
-              ruta:
-                '/cooperativas/mapas/rutas'
+              texto: 'Gestionar tránsito',
+              icono: 'bi-signpost-split',
+              ruta: '/cooperativas/gestion-transito'
             },
 
             {
