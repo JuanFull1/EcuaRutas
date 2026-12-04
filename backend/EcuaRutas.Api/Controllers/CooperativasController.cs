@@ -3,6 +3,8 @@ using EcuaRutas.Api.DTOs.Cooperativas;
 using EcuaRutas.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace EcuaRutas.Api.Controllers;
 
@@ -109,6 +111,12 @@ public class CooperativasController
                 respuesta
             );
         }
+        catch (DbUpdateException ex) when
+            (ex.InnerException is PostgresException pg &&
+             pg.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return Conflict(new { message = "Ya existe una cooperativa con ese RUC." });
+        }
         catch (
             InvalidOperationException exception
         )
@@ -173,6 +181,12 @@ public class CooperativasController
             return Ok(
                 cooperativa
             );
+        }
+        catch (DbUpdateException ex) when
+            (ex.InnerException is PostgresException pg &&
+             pg.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return Conflict(new { message = "Ya existe una cooperativa con ese RUC." });
         }
         catch (
             InvalidOperationException exception
@@ -248,6 +262,38 @@ public class CooperativasController
         );
     }
 
+    [HttpGet("mi-marca")]
+    [Authorize(Roles = "COOPERATIVA,OFICINISTA")]
+    public async Task<ActionResult<MarcaCooperativaDto>> ObtenerMiMarca()
+    {
+        var cooperativaId = ObtenerCooperativaId();
+        if (!cooperativaId.HasValue)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "El usuario no tiene una cooperativa asociada."
+            });
+        }
+
+        var cooperativa = await _cooperativasService
+            .ObtenerMiCooperativaAsync(cooperativaId.Value);
+        if (cooperativa == null)
+        {
+            return NotFound(new
+            {
+                message = "La cooperativa asociada al usuario no existe."
+            });
+        }
+
+        return Ok(new MarcaCooperativaDto
+        {
+            Id = cooperativa.Id,
+            Nombre = cooperativa.Nombre,
+            LogoUrl = cooperativa.LogoUrl,
+            ColorPrimario = cooperativa.ColorPrimario,
+            ColorSecundario = cooperativa.ColorSecundario
+        });
+    }
     [HttpGet("mi-cooperativa")]
     [Authorize(Roles = "COOPERATIVA")]
     public async Task<
@@ -338,6 +384,12 @@ public class CooperativasController
             return Ok(
                 cooperativa
             );
+        }
+        catch (DbUpdateException ex) when
+            (ex.InnerException is PostgresException pg &&
+             pg.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return Conflict(new { message = "Ya existe una cooperativa con ese RUC." });
         }
         catch (
             InvalidOperationException exception

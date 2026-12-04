@@ -288,6 +288,16 @@ public class VentasService
                         $"El tipo del asiento {asiento.Numero} está inactivo.");
                 }
 
+                if (await _context.TiposAsientoDeshabilitados.AnyAsync(d =>
+                        d.TipoAsientoId == asiento.TipoAsientoId &&
+                        _context.Buses.Any(b =>
+                            b.Id == asiento.BusId &&
+                            b.CooperativaId == d.CooperativaId)))
+                {
+                    throw new ArgumentException(
+                        $"El asiento {asiento.Numero} no está disponible: su tipo está deshabilitado.");
+                }
+
                 var tarifa = await _context.TarifasFrecuencia
                     .FirstOrDefaultAsync(t =>
                         t.FrecuenciaId == viaje.FrecuenciaId &&
@@ -303,10 +313,9 @@ public class VentasService
                         $"No existe una tarifa activa para el tramo seleccionado del asiento {asiento.Numero}.");
                 }
 
-                var recargo =
-                    tarifa.PrecioBase *
-                    asiento.TipoAsiento.RecargoPorcentaje /
-                    100m;
+                var recargo = CalculoTarifa.Ajuste(
+                    tarifa.PrecioBase,
+                    asiento.TipoAsiento.RecargoPorcentaje);
 
                 var precioAntesDescuento =
                     tarifa.PrecioBase + recargo;
@@ -320,9 +329,9 @@ public class VentasService
                     porcentajeDescuento = 50;
                 }
 
-                var valorDescuento =
-                    precioAntesDescuento *
-                    porcentajeDescuento / 100m;
+                var valorDescuento = CalculoTarifa.Ajuste(
+                    precioAntesDescuento,
+                    porcentajeDescuento);
 
                 var precioFinal =
                     precioAntesDescuento -

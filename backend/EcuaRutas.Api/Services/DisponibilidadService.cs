@@ -100,14 +100,22 @@ public class DisponibilidadService
                     v => v.AsientoBusId)
                 .ToListAsync();
 
+        var tiposDeshabilitados =
+            await _context.TiposAsientoDeshabilitados
+                .Where(d => d.CooperativaId == viaje.Bus.CooperativaId)
+                .Select(d => d.TipoAsientoId)
+                .ToListAsync();
+
         var asientosDisponibles =
             viaje.Bus.AsientosBus
                 .Where(
                     a =>
                         a.Activo &&
                         (incluirOcupados ||
-                            !asientosOcupados
-                                .Contains(a.Id)) &&
+                            (!asientosOcupados
+                                .Contains(a.Id) &&
+                             !tiposDeshabilitados
+                                .Contains(a.TipoAsientoId))) &&
                         a.TipoAsiento.Activo
                 )
                 .OrderBy(
@@ -122,10 +130,10 @@ public class DisponibilidadService
                     a =>
                     {
                         var recargo =
-                            tarifa.PrecioBase *
-                            a.TipoAsiento
-                                .RecargoPorcentaje /
-                            100m;
+                            CalculoTarifa.Ajuste(
+                                tarifa.PrecioBase,
+                                a.TipoAsiento
+                                    .RecargoPorcentaje);
 
                         return new AsientoDisponibleDto
                         {
@@ -166,7 +174,9 @@ public class DisponibilidadService
 
                             Disponible =
                                 !asientosOcupados
-                                    .Contains(a.Id)
+                                    .Contains(a.Id) &&
+                                !tiposDeshabilitados
+                                    .Contains(a.TipoAsientoId)
                         };
                     }
                 )

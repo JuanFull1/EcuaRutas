@@ -140,6 +140,13 @@ export const routes: Routes = [
       },
 
       {
+        path: 'oficinistas',
+        loadComponent: () =>
+          import('./cooperativas/oficinistas/oficinistas-cooperativa')
+            .then(m => m.OficinistasCooperativa)
+      },
+
+      {
         path: 'buses/nuevo',
 
         loadComponent: () =>
@@ -518,6 +525,56 @@ export const routes: Routes = [
           )
             .then(
               m => m.InicioPersonalBus
+            )
+      },
+
+      {
+        path: 'viajes',
+
+        loadComponent: () =>
+          import(
+            './personal-bus/pages/mis-viajes/mis-viajes'
+          )
+            .then(
+              m => m.MisViajes
+            )
+      },
+
+      {
+        path: 'viajes/:id',
+
+        loadComponent: () =>
+          import(
+            './personal-bus/pages/viaje-detalle/viaje-detalle'
+          )
+            .then(
+              m => m.ViajeDetalle
+            )
+      },
+
+      {
+        path: 'validar',
+
+        data: { modo: 'validar' },
+
+        loadComponent: () =>
+          import(
+            './personal-bus/pages/mis-viajes/mis-viajes'
+          )
+            .then(
+              m => m.MisViajes
+            )
+      },
+
+      {
+        path: 'historial',
+
+        loadComponent: () =>
+          import(
+            './personal-bus/pages/historial/historial-chofer'
+          )
+            .then(
+              m => m.HistorialChofer
             )
       },
 

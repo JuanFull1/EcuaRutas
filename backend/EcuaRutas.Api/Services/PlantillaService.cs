@@ -23,7 +23,19 @@ public class PlantillaService : IPlantillaService
             consulta = consulta.Where(t => t.CooperativaId == cooperativaId || t.CooperativaId == null);
 
         var tipos = await consulta.OrderBy(t => t.Nombre).ToListAsync(ct);
-        return tipos.Select(MapearTipo).ToList();
+        var resultado = tipos.Select(MapearTipo).ToList();
+
+        if (cooperativaId.HasValue)
+        {
+            var deshabilitados = await _db.TiposAsientoDeshabilitados.AsNoTracking()
+                .Where(d => d.CooperativaId == cooperativaId.Value)
+                .Select(d => d.TipoAsientoId)
+                .ToListAsync(ct);
+            foreach (var tipo in resultado)
+                tipo.Habilitado = !deshabilitados.Contains(tipo.Id);
+        }
+
+        return resultado;
     }
 
     public async Task<TipoAsientoDto?> ObtenerTipoAsientoAsync(long id, CancellationToken ct = default)
@@ -83,6 +95,34 @@ public class PlantillaService : IPlantillaService
         tipo.Activo = false;
         await _db.SaveChangesAsync(ct);
 
+        return true;
+    }
+
+    public async Task<bool> CambiarDisponibilidadTipoAsync(
+        long tipoId, long cooperativaId, bool habilitado, CancellationToken ct = default)
+    {
+        var tipo = await _db.TiposAsientos.AsNoTracking().FirstOrDefaultAsync(
+            t => t.Id == tipoId && t.Activo
+                && (t.CooperativaId == null || t.CooperativaId == cooperativaId), ct);
+        if (tipo is null) return false;
+
+        // Solo los asientos especiales (con recargo o descuento) se pueden deshabilitar.
+        if (!habilitado && tipo.RecargoPorcentaje == 0)
+            throw new ConflictoException("El asiento normal no se puede deshabilitar.");
+
+        var actual = await _db.TiposAsientoDeshabilitados.FirstOrDefaultAsync(
+            d => d.CooperativaId == cooperativaId && d.TipoAsientoId == tipoId, ct);
+
+        if (habilitado && actual is not null)
+            _db.TiposAsientoDeshabilitados.Remove(actual);
+        else if (!habilitado && actual is null)
+            _db.TiposAsientoDeshabilitados.Add(new TipoAsientoDeshabilitado
+            {
+                CooperativaId = cooperativaId,
+                TipoAsientoId = tipoId
+            });
+
+        await _db.SaveChangesAsync(ct);
         return true;
     }
 

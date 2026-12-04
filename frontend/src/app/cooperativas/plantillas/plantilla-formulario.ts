@@ -7,6 +7,7 @@ import { TipoAsiento } from '../../models/tipo-asiento.model';
 import { AuthService } from '../../services/auth.service';
 import { PlantillaService } from '../../services/plantilla.service';
 import { mensajeError } from '../../shared/http-error';
+import { textoPorcentaje } from '../../shared/porcentaje-asiento';
 import {
   AsientoMapa,
   MapaAsientos,
@@ -64,6 +65,7 @@ export class PlantillaFormulario implements OnInit {
   readonly pisoActivo = signal(1);
   readonly celdas = signal<Record<string, number>>({});
 
+  readonly textoPorcentaje = textoPorcentaje;
   readonly maxFilas = MAX_FILAS;
   readonly maxColumnas = MAX_COLUMNAS;
   readonly maxAsientos = MAX_ASIENTOS;

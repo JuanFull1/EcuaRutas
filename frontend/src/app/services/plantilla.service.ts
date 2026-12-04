@@ -49,6 +49,10 @@ export class PlantillaService {
     return this.http.put<TipoAsiento>(`${API_URL}/tipos-asiento/${id}`, request);
   }
 
+  cambiarDisponibilidadTipo(id: number, habilitado: boolean): Observable<void> {
+    return this.http.put<void>(`${API_URL}/tipos-asiento/${id}/disponibilidad`, { habilitado });
+  }
+
   desactivarTipoAsiento(id: number): Observable<void> {
     return this.http.delete<void>(`${API_URL}/tipos-asiento/${id}`);
   }

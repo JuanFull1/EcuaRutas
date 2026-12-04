@@ -5,6 +5,7 @@ import {
 import {
   Component,
   computed,
+  effect,
   inject,
   signal
 } from '@angular/core';
@@ -18,6 +19,8 @@ import {
 import {
   AuthService
 } from '../../services/auth.service';
+
+import { MarcaCooperativaService } from '../../services/marca-cooperativa.service';
 
 
 interface MenuItem {
@@ -41,16 +44,27 @@ interface MenuItem {
 })
 export class Layout {
 
-  private readonly authService =
-    inject(AuthService);
+  private readonly authService = inject(AuthService);
+  readonly marca = inject(MarcaCooperativaService);
+  readonly logoFallido = signal(false);
 
 
   readonly menuAbierto =
     signal(false);
 
 
-  readonly usuario =
-    this.authService.usuarioActual;
+  readonly usuario = this.authService.usuarioActual;
+
+  constructor() {
+    effect(() => {
+      const usuario = this.usuario();
+      this.marca.activar((usuario?.rol === 'COOPERATIVA' || usuario?.rol === 'OFICINISTA') ? usuario.cooperativaId : null);
+    });
+    effect(() => {
+      this.marca.logoUrl();
+      this.logoFallido.set(false);
+    });
+  }
 
 
   readonly subtituloPanel =
@@ -160,6 +174,12 @@ export class Layout {
               icono: 'bi-building-gear',
               ruta:
                 '/cooperativas/configuracion'
+            },
+
+            {
+              texto: 'Oficinistas',
+              icono: 'bi-people',
+              ruta: '/cooperativas/oficinistas'
             },
 
             {
@@ -370,18 +390,24 @@ export class Layout {
               texto:
                 'Validar boletos',
               icono:
-                'bi-qr-code-scan'
+                'bi-qr-code-scan',
+              ruta:
+                '/personal-bus/validar'
             },
 
             {
               texto: 'Viajes',
-              icono: 'bi-map'
+              icono: 'bi-map',
+              ruta:
+                '/personal-bus/viajes'
             },
 
             {
               texto: 'Historial',
               icono:
-                'bi-clock-history'
+                'bi-clock-history',
+              ruta:
+                '/personal-bus/historial'
             }
 
           ];

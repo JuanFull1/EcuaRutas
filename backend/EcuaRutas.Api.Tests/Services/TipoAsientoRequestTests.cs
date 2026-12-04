@@ -18,6 +18,7 @@ public class TipoAsientoRequestTests
     [InlineData("VIP", 0)]
     [InlineData("Preferencial", 15.5)]
     [InlineData("Ejecutivo", 100)]
+    [InlineData("Preferencial", -50)]
     public void AceptaNombreYRecargoEnRango(string nombre, double recargo)
     {
         var request = new CrearTipoAsientoRequest { Nombre = nombre, RecargoPorcentaje = (decimal)recargo };
@@ -41,7 +42,7 @@ public class TipoAsientoRequestTests
     }
 
     [Theory]
-    [InlineData(-0.01)]
+    [InlineData(-100.01)]
     [InlineData(100.01)]
     public void RechazaRecargoFueraDeRango(double recargo)
     {
