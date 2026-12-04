@@ -8,4 +8,6 @@ public record HojaRutaDetalleDto(
     string TipoAsignacion,
     int OrdenDia,
     TimeOnly? HoraProgramada,
-    string? Observacion);
+    string? Observacion,
+    bool ViajeGenerado,
+    bool TieneVentasActivas);

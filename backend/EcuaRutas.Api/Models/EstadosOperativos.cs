@@ -16,7 +16,7 @@ public static class EstadosHojaRuta
 public static class TiposAsignacion
 {
     public const string Servicio = "SERVICIO";
-    public const string Parada = "PARADA"; // bus de reten / dia de parada
+    public const string Parada = "PARADA";
 }
 
 public static class EstadosViaje
@@ -34,4 +34,23 @@ public static class EstadosOcupacion
     public const string Liberado = "LIBERADO";
     public const string NoPresentado = "NO_PRESENTADO";
     public const string Cancelado = "CANCELADO";
+}
+
+public static class EstadosVenta
+{
+    public const string Reservada = "RESERVADA";
+    public const string PendientePago = "PENDIENTE_PAGO";
+    public const string EnValidacion = "EN_VALIDACION";
+    public const string Pagada = "PAGADA";
+
+    public static readonly string[] Activos =
+    {
+        Reservada, PendientePago, EnValidacion, Pagada
+    };
+}
+
+public static class ReglasHojaRuta
+{
+    public const int ParadasMinimas = 2;
+    public const int MaxDiasRango = 62;
 }
