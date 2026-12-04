@@ -58,6 +58,8 @@ public partial class EcuaRutasDbContext : DbContext
 
     public virtual DbSet<TiposAsiento> TiposAsientos { get; set; }
 
+    public virtual DbSet<TipoAsientoDeshabilitado> TiposAsientoDeshabilitados { get; set; }
+
     public virtual DbSet<Usuario> Usuarios { get; set; }
 
     public virtual DbSet<ValidacionesBoleto> ValidacionesBoletos { get; set; }
@@ -1173,6 +1175,14 @@ public partial class EcuaRutasDbContext : DbContext
             entity.HasOne(d => d.UsuarioBus).WithMany(p => p.Viajes)
                 .HasForeignKey(d => d.UsuarioBusId)
                 .HasConstraintName("viajes_usuario_bus_id_fkey");
+        });
+
+        modelBuilder.Entity<TipoAsientoDeshabilitado>(entity =>
+        {
+            entity.HasKey(e => new { e.CooperativaId, e.TipoAsientoId }).HasName("tipos_asiento_deshabilitados_pkey");
+            entity.ToTable("tipos_asiento_deshabilitados");
+            entity.Property(e => e.CooperativaId).HasColumnName("cooperativa_id");
+            entity.Property(e => e.TipoAsientoId).HasColumnName("tipo_asiento_id");
         });
 
         OnModelCreatingPartial(modelBuilder);

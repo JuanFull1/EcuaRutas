@@ -5,6 +5,7 @@ import { TipoAsiento } from '../../models/tipo-asiento.model';
 import { AuthService } from '../../services/auth.service';
 import { PlantillaService } from '../../services/plantilla.service';
 import { mensajeError } from '../../shared/http-error';
+import { textoPorcentaje } from '../../shared/porcentaje-asiento';
 
 @Component({
   selector: 'app-tipos-asiento-lista',
@@ -22,6 +23,18 @@ export class TiposAsientoLista implements OnInit {
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly errorAccion = signal<string | null>(null);
+
+  readonly textoPorcentaje = textoPorcentaje;
+
+  cambiarDisponibilidad(tipo: TipoAsiento): void {
+    this.errorAccion.set(null);
+
+    this.plantillaService.cambiarDisponibilidadTipo(tipo.id, tipo.habilitado === false).subscribe({
+      next: () => this.cargar(),
+      error: (e: unknown) =>
+        this.errorAccion.set(mensajeError(e, 'No se pudo cambiar la disponibilidad. Inténtalo de nuevo.'))
+    });
+  }
 
   ngOnInit(): void {
     this.cargar();

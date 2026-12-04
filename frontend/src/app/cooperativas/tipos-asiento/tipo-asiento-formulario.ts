@@ -36,7 +36,7 @@ export class TipoAsientoFormulario implements OnInit {
 
   readonly form = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(80)]],
-    recargoPorcentaje: [0, [Validators.required, Validators.min(0), Validators.max(100)]]
+    recargoPorcentaje: [0, [Validators.required, Validators.min(-100), Validators.max(100)]]
   });
 
   private readonly recargoEscrito = toSignal(
@@ -45,7 +45,7 @@ export class TipoAsientoFormulario implements OnInit {
 
   readonly precioConRecargo = computed(() => {
     const recargo = Number(this.recargoEscrito());
-    const valido = Number.isFinite(recargo) && recargo >= 0 && recargo <= 100 ? recargo : 0;
+    const valido = Number.isFinite(recargo) && recargo >= -100 && recargo <= 100 ? recargo : 0;
     return this.precioEjemplo * (1 + valido / 100);
   });
 
