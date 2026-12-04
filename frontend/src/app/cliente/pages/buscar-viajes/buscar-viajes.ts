@@ -126,6 +126,13 @@ export class BuscarViajes implements OnInit {
       .reduce((suma, a) => suma + a.precioFinal, 0);
   }
 
+  /** Asientos elegidos con su precio, para el desglose previo a la compra. */
+  get detalleSeleccion(): AsientoDisponibleCliente[] {
+    return this.seleccionadosIds
+      .map(id => this.asientosDisponibles.find(a => a.asientoBusId === id))
+      .filter((a): a is AsientoDisponibleCliente => !!a);
+  }
+
   numeroAsiento(asientoBusId: number): string {
     return this.asientosDisponibles
       .find(a => a.asientoBusId === asientoBusId)?.numero ?? '';
