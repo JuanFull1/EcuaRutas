@@ -3,6 +3,8 @@ using EcuaRutas.Api.DTOs.Cooperativas;
 using EcuaRutas.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace EcuaRutas.Api.Controllers;
 
@@ -109,6 +111,12 @@ public class CooperativasController
                 respuesta
             );
         }
+        catch (DbUpdateException ex) when
+            (ex.InnerException is PostgresException pg &&
+             pg.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return Conflict(new { message = "Ya existe una cooperativa con ese RUC." });
+        }
         catch (
             InvalidOperationException exception
         )
@@ -173,6 +181,12 @@ public class CooperativasController
             return Ok(
                 cooperativa
             );
+        }
+        catch (DbUpdateException ex) when
+            (ex.InnerException is PostgresException pg &&
+             pg.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return Conflict(new { message = "Ya existe una cooperativa con ese RUC." });
         }
         catch (
             InvalidOperationException exception
@@ -338,6 +352,12 @@ public class CooperativasController
             return Ok(
                 cooperativa
             );
+        }
+        catch (DbUpdateException ex) when
+            (ex.InnerException is PostgresException pg &&
+             pg.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return Conflict(new { message = "Ya existe una cooperativa con ese RUC." });
         }
         catch (
             InvalidOperationException exception
