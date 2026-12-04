@@ -28,6 +28,8 @@ public class CooperativaDto
 
     public bool Activa { get; set; }
 
+    public int CuposPublicidad { get; set; }
+
     public int CantidadUsuarios { get; set; }
 
     public DateTime CreadoEn { get; set; }
