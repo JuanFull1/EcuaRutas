@@ -1,0 +1,8 @@
+[CAMBIO] ECR-GEN-0001 - Fotografia del registro de clientes
+Imagen: Panamericana Chimborazo Ecuador 1575.jpg
+Autor: Arabsalam; Wikimedia Commons; 18 de junio de 2023
+Archivo original: https://commons.wikimedia.org/wiki/File:Panamericana_Chimborazo_Ecuador_1575.jpg
+Licencia: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+Se usa una version redimensionada (o una copia de la imagen usada en la release 1.1.0).
+Se presenta sobre la fotografia un degradado oscuro de contraste; no implica respaldo del autor.
