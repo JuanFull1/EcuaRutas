@@ -41,6 +41,8 @@ export interface ViajeCliente {
   destinoRutaParadaId: number;
   precioBase: number;
   cooperativa: string;
+
+  esDestacada?: boolean;
 }
 
 

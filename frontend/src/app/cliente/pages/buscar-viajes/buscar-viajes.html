@@ -1,37 +1,16 @@
 <div class="container-fluid py-4">
 
   <!-- Encabezado -->
-  <section
-    class="card border-0 shadow-sm mb-4"
-  >
-    <div class="card-body p-4">
+  <h1 class="h3 fw-bold mb-1">
+    Encuentra tu próximo destino
+  </h1>
 
-      <span
-        class="badge text-bg-info mb-3"
-      >
-        Cliente
-      </span>
+  <p class="text-secondary mb-3">
+    Consulta horarios, compara opciones y compra tus
+    boletos de bus interprovincial en Ecuador.
+  </p>
 
-      <h1
-        class="h3 fw-bold mb-2"
-      >
-        <i
-          class="bi bi-bus-front text-primary me-2"
-        ></i>
-
-        Buscar viajes
-      </h1>
-
-      <p
-        class="text-secondary mb-0"
-      >
-        Encuentra tu próximo destino,
-        consulta horarios y selecciona
-        directamente tu asiento.
-      </p>
-
-    </div>
-  </section>
+  <app-banner-viaje />
 
 
   <!-- Búsqueda -->
@@ -230,6 +209,14 @@
   </section>
 
 
+  <!-- Publicidad: cooperativas y rutas destacadas -->
+  @if (!busquedaRealizada) {
+    <app-rutas-destacadas
+      (elegir)="usarRutaDestacada($event)"
+    />
+  }
+
+
   <!-- Resultados -->
   @if (busquedaRealizada) {
 
@@ -385,6 +372,19 @@
                   >
                     {{ viaje.cooperativa }}
                   </span>
+
+                  @if (viaje.esDestacada) {
+
+                    <span
+                      class="badge
+                             text-bg-warning
+                             ms-2
+                             mb-2"
+                    >
+                      Publicidad
+                    </span>
+
+                  }
 
                   <h3
                     class="h5 fw-bold mb-2"

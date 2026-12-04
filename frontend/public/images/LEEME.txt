@@ -1,0 +1,9 @@
+Fotos opcionales para la pantalla "Buscar viajes".
+
+- banner.jpg: foto grande del banner superior (recomendado 1600x400, horizontal).
+- destinos/<ciudad>.jpg: foto de cada destino, en minusculas y sin tildes.
+  Ejemplos: destinos/quito.jpg, destinos/banos.jpg, destinos/guayaquil.jpg
+  (el nombre se toma del destino sin el texto entre parentesis: "Quito (prueba)" -> quito.jpg).
+
+Si un archivo no existe, la pantalla muestra una ilustracion en su lugar.
+Usa solo fotos propias o con licencia que permita su uso.

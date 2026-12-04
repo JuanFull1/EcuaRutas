@@ -31,6 +31,8 @@ public partial class Cooperativa
 
     public bool Activa { get; set; }
 
+    public short CuposPublicidad { get; set; }
+
     public DateTime CreadoEn { get; set; }
 
     public virtual ICollection<Bus> Buses { get; set; } = new List<Bus>();
