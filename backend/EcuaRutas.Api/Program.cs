@@ -47,6 +47,7 @@ builder.Services.AddScoped<ITarifaFrecuenciaService, TarifaFrecuenciaService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IUsuariosService, UsuariosService>();
+builder.Services.AddScoped<OficinistasCooperativaService>();
 builder.Services.AddScoped<ICooperativasService, CooperativasService>();
 
 // --- SERVICIOS DE VIAJES Y OPERACIÓN (TUS SERVICIOS) ---
