@@ -21,6 +21,18 @@ public static class DisposicionPlantillaValidator
             return errores;
         }
 
+        // En buses de dos pisos cada nivel debe tener su propia distribución.
+        if (pisosPlantilla == 2)
+        {
+            for (var piso = 1; piso <= pisosPlantilla; piso++)
+            {
+                if (!lista.Any(a => a.Piso == piso))
+                {
+                    errores.Add($"El Piso {piso} no tiene asientos.");
+                }
+            }
+        }
+
         var numeros = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var posiciones = new HashSet<(int Piso, int Fila, int Columna)>();
 

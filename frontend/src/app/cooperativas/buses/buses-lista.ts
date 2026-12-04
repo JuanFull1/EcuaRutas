@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Bus, EstadoBus } from '../../models/bus.model';
 import { AuthService } from '../../services/auth.service';
 import { BusService } from '../../services/bus.service';
+import { GrupoBusService } from '../../services/grupo-bus.service';
 
 @Component({
   selector: 'app-buses-lista',
@@ -17,17 +18,35 @@ export class BusesLista implements OnInit {
 
   private readonly authService = inject(AuthService);
   private readonly busService = inject(BusService);
+  private readonly grupoBusService = inject(GrupoBusService);
 
   readonly estados: EstadoBus[] = ['ACTIVO', 'MANTENIMIENTO', 'INACTIVO'];
 
   readonly buses = signal<Bus[]>([]);
+  private readonly grupos = signal<Record<number, string>>({});
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   readonly filtroEstado = signal<EstadoBus | ''>('');
   readonly errorAccion = signal<string | null>(null);
 
+  nombreGrupo(id: number | null): string {
+    return id === null ? 'Sin grupo' : this.grupos()[id] ?? '-';
+  }
+
   ngOnInit(): void {
+    this.cargarGrupos();
     this.cargar();
+  }
+
+  // Si fallan los nombres, la tabla de buses se muestra igual.
+  private cargarGrupos(): void {
+    const cooperativaId = this.authService.usuarioActual()?.cooperativaId;
+    if (cooperativaId == null) return;
+
+    this.grupoBusService.listar(cooperativaId).subscribe({
+      next: grupos => this.grupos.set(Object.fromEntries(grupos.map(g => [g.id, g.nombre]))),
+      error: () => this.grupos.set({})
+    });
   }
 
   claseEstado(estado: EstadoBus): string {

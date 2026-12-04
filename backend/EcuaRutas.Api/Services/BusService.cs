@@ -48,7 +48,8 @@ public class BusService : IBusService
 
     public async Task<BusDto> CrearAsync(CrearBusRequest request, CancellationToken ct = default)
     {
-        await ValidarReferenciasAsync(request.CooperativaId, request.GrupoBusId, null, ct);
+        await ValidarReferenciasAsync(request.CooperativaId, null, null, ct);
+        var asientos = await ValidarPrerrequisitosAsync(request, ct);
         var numeroInterno = request.NumeroInterno.Trim();
         var placa = request.Placa.Trim().ToUpperInvariant();
         await ValidarDuplicadosAsync(request.CooperativaId, numeroInterno, placa, null, ct);
@@ -57,19 +58,36 @@ public class BusService : IBusService
         {
             CooperativaId = request.CooperativaId,
             GrupoBusId = request.GrupoBusId,
+            PlantillaId = request.PlantillaId,
             NumeroInterno = numeroInterno,
             Placa = placa,
+            Color = request.Color,
             MarcaChasis = request.MarcaChasis,
             MarcaCarroceria = request.MarcaCarroceria,
             Modelo = request.Modelo,
             Anio = (short?)request.Anio,
             Pisos = (short)request.Pisos,
-            Capacidad = (short)request.Capacidad,
+            // La capacidad sale de la plantilla para que coincida con los asientos reales.
+            Capacidad = (short)asientos.Count,
             TieneBanio = request.TieneBanio,
             FotoUrl = request.FotoUrl,
             Estado = EstadosBus.Activo,
             CreadoEn = DateTime.UtcNow
         };
+
+        // La unidad y sus asientos se guardan juntos, en una sola transacción.
+        foreach (var asiento in asientos)
+        {
+            bus.AsientosBus.Add(new AsientosBu
+            {
+                TipoAsientoId = asiento.TipoAsientoId,
+                Numero = asiento.Numero,
+                Piso = asiento.Piso,
+                Fila = asiento.Fila,
+                Columna = asiento.Columna,
+                Activo = true
+            });
+        }
 
         _db.Buses.Add(bus);
         await _db.SaveChangesAsync(ct);
@@ -83,6 +101,11 @@ public class BusService : IBusService
         if (bus is null)
             return null;
         await ValidarReferenciasAsync(bus.CooperativaId, request.GrupoBusId, null, ct);
+        if (bus.GrupoBusId is not null && request.GrupoBusId is null)
+            throw new ConflictoException("La unidad no puede quedar sin grupo de buses.");
+        if (request.GrupoBusId != bus.GrupoBusId &&
+            !await _db.GruposBuses.AnyAsync(g => g.Id == request.GrupoBusId && g.Activo, ct))
+            throw new ConflictoException("El grupo de buses seleccionado está inactivo.");
         var numeroInterno = request.NumeroInterno.Trim();
         var placa = request.Placa.Trim().ToUpperInvariant();
         await ValidarDuplicadosAsync(bus.CooperativaId, numeroInterno, placa, id, ct);
@@ -135,6 +158,59 @@ public class BusService : IBusService
         await _db.SaveChangesAsync(ct);
 
         return true;
+    }
+
+    // No se registra una unidad sin grupo ni plantilla. Devuelve los asientos a copiar.
+    private async Task<List<PlantillaAsiento>> ValidarPrerrequisitosAsync(
+        CrearBusRequest request, CancellationToken ct)
+    {
+        var faltantes = new List<string>();
+
+        if (!await _db.GruposBuses.AnyAsync(
+                g => g.CooperativaId == request.CooperativaId && g.Activo, ct))
+            faltantes.Add("un grupo de buses activo");
+
+        if (!await _db.PlantillasBus.AnyAsync(p => p.Activa
+                && (p.CooperativaId == request.CooperativaId || p.CooperativaId == null)
+                && p.PlantillaAsientos.Any(a => a.Activo), ct))
+            faltantes.Add("una plantilla de asientos con asientos definidos");
+
+        if (faltantes.Count > 0)
+            throw new ConflictoException(
+                $"No se puede registrar la unidad. Primero cree {string.Join(" y ", faltantes)}.");
+
+        if (request.GrupoBusId is null)
+            throw new ConflictoException("Seleccione el grupo de buses de la unidad.");
+        if (request.PlantillaId is null)
+            throw new ConflictoException("Seleccione la plantilla de asientos de la unidad.");
+
+        if (!await _db.GruposBuses.AnyAsync(g => g.Id == request.GrupoBusId
+                && g.CooperativaId == request.CooperativaId && g.Activo, ct))
+            throw new RecursoNoEncontradoException(
+                "El grupo de buses no existe, está inactivo o es de otra cooperativa.");
+
+        var plantilla = await _db.PlantillasBus.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == request.PlantillaId && p.Activa
+                && (p.CooperativaId == request.CooperativaId || p.CooperativaId == null), ct)
+            ?? throw new RecursoNoEncontradoException(
+                "La plantilla no existe, está inactiva o es de otra cooperativa.");
+
+        if (plantilla.Pisos != request.Pisos)
+            throw new ConflictoException(
+                $"La plantilla es de {plantilla.Pisos} piso(s) y la unidad indica {request.Pisos}.");
+
+        var asientos = await _db.PlantillaAsientos.AsNoTracking()
+            .Where(a => a.PlantillaId == plantilla.Id && a.Activo)
+            .ToListAsync(ct);
+
+        for (var piso = 1; piso <= plantilla.Pisos; piso++)
+        {
+            if (!asientos.Any(a => a.Piso == piso))
+                throw new ConflictoException(
+                    $"La plantilla no tiene asientos en el Piso {piso}. Complétela antes de usarla.");
+        }
+
+        return asientos;
     }
 
     private async Task ValidarReferenciasAsync(

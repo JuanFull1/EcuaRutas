@@ -39,6 +39,25 @@
       <div class="alert alert-danger">{{ mensaje }}</div>
     }
 
+    @if (faltantes().length > 0) {
+      <div class="alert alert-warning" role="alert">
+        <strong>No puedes registrar una unidad todavía.</strong> Primero crea:
+        <ul class="mb-0">
+          @for (f of faltantes(); track f.ruta) {
+            <li><a [routerLink]="f.ruta" class="alert-link">{{ f.texto }}</a></li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (comprobando()) {
+      <div class="ff-estado">
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Comprobando requisitos...
+      </div>
+    }
+
+    @if (mostrarFormulario()) {
     <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
       @if (errorGuardar(); as mensaje) {
         <div id="error-guardar-bus" class="alert alert-danger mb-3" role="alert">
@@ -76,13 +95,17 @@
           </div>
 
           <div class="col-md-4">
-            <label class="form-label" for="grupoBusId">Grupo</label>
-            <select id="grupoBusId" class="form-select" formControlName="grupoBusId">
-              <option [ngValue]="null">Sin grupo</option>
+            <label class="form-label" for="grupoBusId">Grupo{{ esEdicion() ? '' : ' *' }}</label>
+            <select id="grupoBusId" class="form-select" formControlName="grupoBusId"
+                    [class.is-invalid]="invalido('grupoBusId')">
+              <option [ngValue]="null" disabled>Selecciona un grupo</option>
               @for (g of grupos(); track g.id) {
                 <option [ngValue]="g.id">{{ g.nombre }}</option>
               }
             </select>
+            @if (invalido('grupoBusId')) {
+              <div class="text-danger small mt-1">Selecciona el grupo de la unidad.</div>
+            }
             @if (errorGrupos()) {
               <div class="form-text text-danger">{{ errorGrupos() }}</div>
             }
@@ -133,7 +156,7 @@
       <section class="ff-seccion">
         <h2 class="ff-seccion-titulo"><i class="bi bi-grid-3x3-gap"></i> Capacidad y asientos</h2>
         <p class="ff-seccion-ayuda">
-          La plantilla define dónde va cada asiento y de qué tipo es.
+          La plantilla define los pisos, la capacidad, dónde va cada asiento y de qué tipo es.
         </p>
 
         <div class="row g-3">
@@ -169,15 +192,33 @@
           </div>
 
           <div class="col-md-8">
-            <label class="form-label" for="plantillaId">Plantilla de asientos</label>
-            <select id="plantillaId" class="form-select" formControlName="plantillaId">
-              <option [ngValue]="null">Sin plantilla</option>
+            <label class="form-label" for="plantillaId">Plantilla de asientos{{ esEdicion() ? '' : ' *' }}</label>
+            <select id="plantillaId" class="form-select" formControlName="plantillaId"
+                    [class.is-invalid]="invalido('plantillaId')">
+              <option [ngValue]="null" disabled>Selecciona una plantilla</option>
               @for (p of plantillas(); track p.id) {
                 <option [ngValue]="p.id">
                   {{ p.nombre }} ({{ p.pisos }} {{ p.pisos === 1 ? 'piso' : 'pisos' }})
                 </option>
               }
             </select>
+            @if (invalido('plantillaId')) {
+              <div class="text-danger small mt-1">Selecciona la plantilla de asientos.</div>
+            }
+            @if (asientosPorPiso(); as niveles) {
+              <div class="d-flex flex-wrap gap-2 mt-2">
+                @for (n of niveles; track n.piso) {
+                  <span class="badge" [class]="n.total ? 'text-bg-light border' : 'text-bg-danger'">
+                    Piso {{ n.piso }}: {{ n.total }} asientos
+                  </span>
+                }
+              </div>
+            }
+            @if (plantillaIncompleta()) {
+              <div class="text-danger small mt-1">
+                Completa los asientos de cada piso en la plantilla antes de usarla.
+              </div>
+            }
             @if (errorPlantillas()) {
               <div class="form-text text-danger">{{ errorPlantillas() }}</div>
             } @else if (plantillaActual() !== null) {
@@ -242,7 +283,8 @@
 
       <div class="ff-acciones">
         <a routerLink="/cooperativas/buses" class="btn btn-outline-secondary">Cancelar</a>
-        <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+        <button type="submit" class="btn btn-primary"
+                [disabled]="guardando() || plantillaIncompleta()">
           @if (guardando()) {
             <span class="spinner-border spinner-border-sm me-1"></span>
           }
@@ -250,5 +292,6 @@
         </button>
       </div>
     </form>
+    }
   </div>
 </div>

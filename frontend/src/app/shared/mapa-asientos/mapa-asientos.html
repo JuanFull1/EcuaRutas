@@ -1,6 +1,6 @@
 <div class="mapa" [class.compacto]="compacto()">
 
-  @if (pisos() > 1 && vistaPisos() === 'pestanas') {
+  @if (pisos() > 1 && vistaPisos() === 'pestanas' && soloPiso() === null) {
     <div class="pestanas" role="tablist">
       @for (piso of listaPisos(); track piso) {
         <button

@@ -20,6 +20,14 @@ const MAX_FILAS = 50;
 const MAX_COLUMNAS = 10;
 const MAX_ASIENTOS = 80;
 
+interface Nivel {
+  filas: number;
+  columnas: number;
+  cantidad: number;
+}
+
+const NIVEL_INICIAL: Nivel = { filas: 10, columnas: 5, cantidad: 40 };
+
 @Component({
   selector: 'app-plantilla-formulario',
   standalone: true,
@@ -46,11 +54,15 @@ export class PlantillaFormulario implements OnInit {
   readonly tipoSeleccionado = signal<number | null>(null);
   readonly seleccion = signal<PosicionAsiento | null>(null);
 
-  readonly filas = signal(10);
-  readonly columnas = signal(5);
   readonly pisos = signal(1);
-  readonly cantidad = signal(40);
-  readonly precioEjemplo = signal(10);
+  /** Filas, columnas y cantidad a generar, independientes para cada piso. */
+  private readonly niveles = signal<Record<number, Nivel>>({
+    1: { ...NIVEL_INICIAL },
+    2: { ...NIVEL_INICIAL }
+  });
+  readonly listaPisos = computed(() => Array.from({ length: this.pisos() }, (_, i) => i + 1));
+  /** Piso que se está editando en las pestañas. */
+  readonly pisoActivo = signal(1);
   readonly celdas = signal<Record<string, number>>({});
 
   readonly textoPorcentaje = textoPorcentaje;
@@ -74,8 +86,8 @@ export class PlantillaFormulario implements OnInit {
     let n = 1;
 
     for (let piso = 1; piso <= this.pisos(); piso++) {
-      for (let fila = 1; fila <= this.filas(); fila++) {
-        for (let columna = 1; columna <= this.columnas(); columna++) {
+      for (let fila = 1; fila <= this.nivel(piso).filas; fila++) {
+        for (let columna = 1; columna <= this.nivel(piso).columnas; columna++) {
           const clave = this.clave(piso, fila, columna);
           if (celdas[clave] !== undefined) {
             numeros[clave] = String(n++);
@@ -100,8 +112,7 @@ export class PlantillaFormulario implements OnInit {
         numero: numeros[clave] ?? '',
         tipoId,
         tipoNombre: this.nombreTipo(tipoId),
-        colorIndex: this.indiceTipo(tipoId),
-        precio: this.precioDe(tipoId)
+        colorIndex: this.indiceTipo(tipoId)
       });
     }
 
@@ -155,6 +166,14 @@ export class PlantillaFormulario implements OnInit {
     return !!control && control.invalid && (control.dirty || control.touched);
   }
 
+  nivel(piso: number): Nivel {
+    return this.niveles()[piso] ?? NIVEL_INICIAL;
+  }
+
+  asientosEnPiso(piso: number): number {
+    return this.asientosMapa().filter(a => a.piso === piso).length;
+  }
+
   indiceTipo(tipoId: number): number {
     const indice = this.tipos().findIndex(t => t.id === tipoId);
     return indice < 0 ? 0 : indice % 6;
@@ -162,12 +181,6 @@ export class PlantillaFormulario implements OnInit {
 
   nombreTipo(tipoId: number): string {
     return this.tipos().find(t => t.id === tipoId)?.nombre ?? '';
-  }
-
-  precioDe(tipoId: number): number {
-    const recargo = this.tipos().find(t => t.id === tipoId)?.recargoPorcentaje ?? 0;
-    const base = Number(this.precioEjemplo()) || 0;
-    return Math.round(base * (1 + recargo / 100) * 100) / 100;
   }
 
   seleccionarTipo(tipoId: number): void {
@@ -218,7 +231,9 @@ export class PlantillaFormulario implements OnInit {
     const destino = this.clave(evento.destino.piso, evento.destino.fila, evento.destino.columna);
     const actual = { ...this.celdas() };
 
-    if (origen === destino || actual[origen] === undefined) {
+    // Cada piso se diseña por separado: no se arrastran asientos entre niveles.
+    if (evento.origen.piso !== evento.destino.piso ||
+        origen === destino || actual[origen] === undefined) {
       return;
     }
 
@@ -249,17 +264,8 @@ export class PlantillaFormulario implements OnInit {
     this.seleccion.set(null);
   }
 
-  // Distribución inicial 2 + 2 con pasillo central, repartida por piso.
-  generar(): void {
-    const total = this.limitar(Number(this.cantidad()), 1, MAX_ASIENTOS);
-    this.cantidad.set(total);
-
-    const pisos = this.pisos();
-    const porPiso = Math.ceil(total / pisos);
-    const filas = Math.min(Math.ceil(porPiso / 4), MAX_FILAS);
-    const columnasConAsiento = [1, 2, 4, 5];
-    const nuevas: Record<string, number> = {};
-
+  // Distribución inicial 2 + 2 con pasillo central. Solo reemplaza el piso indicado.
+  generar(piso: number): void {
     const tipo = this.tipoSeleccionado() ?? this.tipos()[0]?.id;
 
     if (tipo === undefined) {
@@ -267,61 +273,67 @@ export class PlantillaFormulario implements OnInit {
       return;
     }
 
+    const nuevas = this.sinPiso(piso);
+    const libres = MAX_ASIENTOS - Object.keys(nuevas).length;
+
+    if (libres <= 0) {
+      this.errorGuardar.set(`La plantilla admite máximo ${MAX_ASIENTOS} asientos.`);
+      return;
+    }
+
+    const total = this.limitar(this.nivel(piso).cantidad, 1, libres);
+    const filas = Math.min(Math.ceil(total / 4), MAX_FILAS);
     let restantes = total;
 
-    for (let piso = 1; piso <= pisos && restantes > 0; piso++) {
-      let enPiso = Math.min(porPiso, restantes);
-
-      for (let fila = 1; fila <= filas && enPiso > 0; fila++) {
-        for (const columna of columnasConAsiento) {
-          if (enPiso === 0) {
-            break;
-          }
-          nuevas[this.clave(piso, fila, columna)] = tipo;
-          enPiso--;
-          restantes--;
+    for (let fila = 1; fila <= filas && restantes > 0; fila++) {
+      for (const columna of [1, 2, 4, 5]) {
+        if (restantes === 0) {
+          break;
         }
+        nuevas[this.clave(piso, fila, columna)] = tipo;
+        restantes--;
       }
     }
 
     this.errorGuardar.set(null);
-    this.filas.set(filas);
-    this.columnas.set(5);
+    this.ajustarNivel(piso, { filas, columnas: 5, cantidad: total });
     this.celdas.set(nuevas);
     this.seleccion.set(null);
   }
 
-  vaciar(): void {
-    if (this.totalAsientos() > 0 && !confirm('¿Quitar todos los asientos del diseño?')) {
+  vaciar(piso: number): void {
+    if (this.asientosEnPiso(piso) > 0 && !confirm(`¿Quitar todos los asientos del Piso ${piso}?`)) {
       return;
     }
 
-    this.celdas.set({});
+    this.celdas.set(this.sinPiso(piso));
     this.seleccion.set(null);
   }
 
-  cambiarFilas(valor: string): void {
-    this.filas.set(this.limitar(Number(valor), 1, MAX_FILAS));
+  cambiarFilas(piso: number, valor: string): void {
+    this.ajustarNivel(piso, { filas: this.limitar(Number(valor), 1, MAX_FILAS) });
     this.recortarCeldas();
   }
 
-  cambiarColumnas(valor: string): void {
-    this.columnas.set(this.limitar(Number(valor), 1, MAX_COLUMNAS));
+  cambiarColumnas(piso: number, valor: string): void {
+    this.ajustarNivel(piso, { columnas: this.limitar(Number(valor), 1, MAX_COLUMNAS) });
     this.recortarCeldas();
+  }
+
+  verPiso(piso: number): void {
+    // Se quita la selección para no borrar por error un asiento de otro piso.
+    this.pisoActivo.set(piso);
+    this.seleccion.set(null);
   }
 
   cambiarPisos(valor: string): void {
     this.pisos.set(this.limitar(Number(valor), 1, 2));
+    this.verPiso(1);
     this.recortarCeldas();
   }
 
-  cambiarPrecio(valor: string): void {
-    const numero = Number(valor);
-    this.precioEjemplo.set(Number.isFinite(numero) && numero >= 0 ? numero : 0);
-  }
-
-  cambiarCantidad(valor: string): void {
-    this.cantidad.set(this.limitar(Number(valor), 1, MAX_ASIENTOS));
+  cambiarCantidad(piso: number, valor: string): void {
+    this.ajustarNivel(piso, { cantidad: this.limitar(Number(valor), 1, MAX_ASIENTOS) });
   }
 
   guardar(): void {
@@ -336,6 +348,13 @@ export class PlantillaFormulario implements OnInit {
 
     if (this.totalAsientos() === 0) {
       this.errorGuardar.set('Coloca al menos un asiento en el diseño.');
+      return;
+    }
+
+    const vacio = this.listaPisos().find(piso => this.asientosEnPiso(piso) === 0);
+    if (vacio !== undefined) {
+      this.verPiso(vacio);
+      this.errorGuardar.set(`Coloca al menos un asiento en el Piso ${vacio}.`);
       return;
     }
 
@@ -435,15 +454,24 @@ export class PlantillaFormulario implements OnInit {
     }));
   }
 
+  private ajustarNivel(piso: number, cambios: Partial<Nivel>): void {
+    this.niveles.set({ ...this.niveles(), [piso]: { ...this.nivel(piso), ...cambios } });
+  }
+
+  private sinPiso(piso: number): Record<string, number> {
+    return Object.fromEntries(
+      Object.entries(this.celdas()).filter(([clave]) => Number(clave.split('-')[0]) !== piso)
+    );
+  }
+
   private recortarCeldas(): void {
-    const filas = this.filas();
-    const columnas = this.columnas();
     const pisos = this.pisos();
     const recortadas: Record<string, number> = {};
 
     for (const [clave, tipo] of Object.entries(this.celdas())) {
       const [piso, fila, columna] = clave.split('-').map(Number);
-      if (piso <= pisos && fila <= filas && columna <= columnas) {
+      const nivel = this.nivel(piso);
+      if (piso <= pisos && fila <= nivel.filas && columna <= nivel.columnas) {
         recortadas[clave] = tipo;
       }
     }
@@ -511,20 +539,25 @@ export class PlantillaFormulario implements OnInit {
         this.plantillaService.obtenerDisposicion(id).subscribe({
           next: asientos => {
             const celdas: Record<string, number> = {};
-            let filas = 1;
-            let columnas = 1;
-
             for (const a of asientos) {
               if (a.fila == null || a.columna == null) {
                 continue;
               }
               celdas[this.clave(a.piso, a.fila, a.columna)] = a.tipoAsientoId;
-              filas = Math.max(filas, a.fila);
-              columnas = Math.max(columnas, a.columna);
             }
 
-            this.filas.set(filas);
-            this.columnas.set(columnas);
+            for (let piso = 1; piso <= plantilla.pisos; piso++) {
+              const delPiso = asientos.filter(
+                a => a.piso === piso && a.fila != null && a.columna != null);
+              if (delPiso.length > 0) {
+                this.ajustarNivel(piso, {
+                  filas: Math.max(...delPiso.map(a => a.fila!)),
+                  columnas: Math.max(...delPiso.map(a => a.columna!)),
+                  cantidad: delPiso.length
+                });
+              }
+            }
+
             this.celdas.set(celdas);
             this.cargando.set(false);
           },
