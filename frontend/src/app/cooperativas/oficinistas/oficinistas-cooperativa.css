@@ -1,0 +1,16 @@
+.oficinistas-cooperativa .table { min-width: 760px; }
+.oficinistas-cooperativa .table th { white-space: nowrap; color: #64748b; font-size: .82rem; }
+.oficinistas-cooperativa .table td { padding: .95rem .8rem; }
+.oficinistas-modal {
+  position: fixed; inset: 0; z-index: 2010; background: rgba(15, 23, 42, .60);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.oficinistas-dialog {
+  width: min(720px, 100%); max-height: 94vh; overflow-y: auto;
+  border-radius: 16px; background: white; box-shadow: 0 24px 80px rgba(0,0,0,.24);
+}
+.oficinistas-dialog.dialog-small { width: min(490px, 100%); }
+@media (max-width: 575px) {
+  .oficinistas-modal { align-items: flex-end; padding: 0; }
+  .oficinistas-dialog { border-radius: 16px 16px 0 0; max-height: 95vh; }
+}
