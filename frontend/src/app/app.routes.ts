@@ -140,6 +140,13 @@ export const routes: Routes = [
       },
 
       {
+        path: 'oficinistas',
+        loadComponent: () =>
+          import('./cooperativas/oficinistas/oficinistas-cooperativa')
+            .then(m => m.OficinistasCooperativa)
+      },
+
+      {
         path: 'buses/nuevo',
 
         loadComponent: () =>

@@ -1,0 +1,128 @@
+<div class="container-fluid px-0 oficinistas-cooperativa">
+  <header class="bg-white border rounded-4 p-4 mb-4 d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+    <div>
+      <span class="badge text-bg-primary mb-2">Mi cooperativa</span>
+      <h1 class="h3 fw-bold mb-1">Gestión de oficinistas</h1>
+      <p class="text-secondary mb-0">Administra los usuarios de atención y venta de tu cooperativa.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="abrirCrear()">
+      <i class="bi bi-person-plus me-2"></i>Nuevo oficinista
+    </button>
+  </header>
+
+  <div *ngIf="mensaje" class="alert alert-success" role="status">{{ mensaje }}</div>
+  <div *ngIf="error" class="alert alert-danger" role="alert">{{ error }}</div>
+
+  <section class="bg-white border rounded-4 p-3 p-md-4 mb-4">
+    <form class="row g-3 align-items-end" (ngSubmit)="cargar()">
+      <div class="col-12 col-lg-6">
+        <label for="buscar-oficinista" class="form-label">Buscar</label>
+        <input id="buscar-oficinista" name="busqueda" type="search" class="form-control"
+          [(ngModel)]="buscando" placeholder="Nombre, correo o cédula">
+      </div>
+      <div class="col-12 col-sm-6 col-lg-3">
+        <label for="estado-oficinista" class="form-label">Estado</label>
+        <select id="estado-oficinista" name="estado" class="form-select" [(ngModel)]="estadoFiltro">
+          <option value="todos">Todos</option>
+          <option value="activos">Activos</option>
+          <option value="inactivos">Inactivos</option>
+        </select>
+      </div>
+      <div class="col-12 col-sm-6 col-lg-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill" [disabled]="cargando">Buscar</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="limpiar()" [disabled]="cargando">Limpiar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="bg-white border rounded-4 overflow-hidden">
+    <div class="p-3 p-md-4 border-bottom d-flex flex-wrap gap-2 justify-content-between align-items-center">
+      <strong>Oficinistas de mi cooperativa</strong>
+      <span class="badge text-bg-secondary">{{ oficinistas.length }} resultados</span>
+    </div>
+    <p *ngIf="cargando" class="p-4 text-secondary mb-0">Cargando oficinistas...</p>
+    <p *ngIf="!cargando && oficinistas.length === 0" class="p-4 text-secondary mb-0">No se encontraron oficinistas con los filtros seleccionados.</p>
+    <div class="table-responsive" *ngIf="!cargando && oficinistas.length > 0">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr>
+          <th>Oficinista</th><th>Cédula</th><th>Contacto</th><th>Estado</th><th class="text-end">Acciones</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let u of oficinistas">
+            <td><strong>{{ u.nombres }} {{ u.apellidos }}</strong><div class="small text-secondary">OFICINISTA</div></td>
+            <td>{{ u.cedula || '—' }}</td>
+            <td>{{ u.correo }}<div class="small text-secondary">{{ u.telefono || 'Sin teléfono' }}</div></td>
+            <td><span class="badge" [ngClass]="u.activo ? 'text-bg-success' : 'text-bg-secondary'">{{ u.activo ? 'Activo' : 'Inactivo' }}</span></td>
+            <td>
+              <div class="d-flex justify-content-end flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="abrirEditar(u)">Editar</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirPassword(u)">Contraseña</button>
+                <button type="button" class="btn btn-sm" [ngClass]="u.activo ? 'btn-outline-danger' : 'btn-outline-success'"
+                    [disabled]="guardando" (click)="cambiarEstado(u)">{{ u.activo ? 'Desactivar' : 'Activar' }}</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="oficinistas-modal" *ngIf="mostrarFormulario" role="presentation">
+    <section class="oficinistas-dialog" role="dialog" aria-modal="true" aria-labelledby="titulo-form-oficina">
+      <header class="d-flex justify-content-between align-items-center p-4 border-bottom">
+        <h2 id="titulo-form-oficina" class="h5 mb-0">{{ editandoId === null ? 'Nuevo oficinista' : 'Editar oficinista' }}</h2>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarFormulario()"></button>
+      </header>
+      <form #formOficinista="ngForm" (ngSubmit)="guardar()" class="dialog-body p-4">
+        <p class="small text-secondary">El rol OFICINISTA y la cooperativa se asignan automáticamente.</p>
+        <div *ngIf="errorFormulario" class="alert alert-danger">{{ errorFormulario }}</div>
+        <div class="row g-3">
+          <div class="col-12 col-md-6"><label class="form-label" for="of-nombres">Nombres *</label>
+            <input id="of-nombres" name="nombres" class="form-control" [(ngModel)]="formulario.nombres" required minlength="2" maxlength="120"></div>
+          <div class="col-12 col-md-6"><label class="form-label" for="of-apellidos">Apellidos *</label>
+            <input id="of-apellidos" name="apellidos" class="form-control" [(ngModel)]="formulario.apellidos" required minlength="2" maxlength="120"></div>
+          <div class="col-12 col-md-6"><label class="form-label" for="of-cedula">Cédula *</label>
+            <input id="of-cedula" name="cedula" class="form-control" [(ngModel)]="formulario.cedula" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric"></div>
+          <div class="col-12 col-md-6"><label class="form-label" for="of-telefono">Teléfono</label>
+            <input id="of-telefono" name="telefono" class="form-control" [(ngModel)]="formulario.telefono" maxlength="30"></div>
+          <div class="col-12"><label class="form-label" for="of-correo">Correo *</label>
+            <input id="of-correo" name="correo" type="email" class="form-control" [(ngModel)]="formulario.correo" required maxlength="150"></div>
+          <ng-container *ngIf="editandoId === null">
+            <div class="col-12 col-md-6"><label class="form-label" for="of-clave">Contraseña *</label>
+              <input id="of-clave" name="password" type="password" class="form-control" [(ngModel)]="formulario.password" required minlength="10" maxlength="100"></div>
+            <div class="col-12 col-md-6"><label class="form-label" for="of-repetir">Repetir contraseña *</label>
+              <input id="of-repetir" name="confirmarPassword" type="password" class="form-control" [(ngModel)]="formulario.confirmarPassword" required minlength="10"></div>
+            <p class="small text-secondary mt-2">Mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo.</p>
+          </ng-container>
+        </div>
+        <footer class="d-flex justify-content-end gap-2 border-top mt-4 pt-3">
+          <button type="button" class="btn btn-outline-secondary" (click)="cerrarFormulario()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando || formOficinista.invalid">{{ guardando ? 'Guardando...' : 'Guardar' }}</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <div class="oficinistas-modal" *ngIf="usuarioPassword as u" role="presentation">
+    <section class="oficinistas-dialog dialog-small" role="dialog" aria-modal="true" aria-labelledby="titulo-clave-oficina">
+      <header class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <h2 id="titulo-clave-oficina" class="h5 mb-0">Contraseña de {{ u.nombres }}</h2>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarPassword()"></button>
+      </header>
+      <form #formPassword="ngForm" (ngSubmit)="guardarPassword()" class="p-4">
+        <div *ngIf="errorFormulario" class="alert alert-danger">{{ errorFormulario }}</div>
+        <label for="of-nueva-clave" class="form-label">Nueva contraseña</label>
+        <input id="of-nueva-clave" name="nuevaPassword" type="password" class="form-control mb-3"
+          [(ngModel)]="nuevaPassword" required minlength="10" maxlength="100">
+        <label for="of-confirmar-clave" class="form-label">Confirmar contraseña</label>
+        <input id="of-confirmar-clave" name="confirmarPassword" type="password" class="form-control mb-3"
+          [(ngModel)]="confirmarPassword" required minlength="10">
+        <p class="small text-secondary">Mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo.</p>
+        <footer class="d-flex justify-content-end gap-2 pt-2">
+          <button type="button" class="btn btn-outline-secondary" (click)="cerrarPassword()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando || formPassword.invalid">Actualizar</button>
+        </footer>
+      </form>
+    </section>
+  </div>
+</div>
