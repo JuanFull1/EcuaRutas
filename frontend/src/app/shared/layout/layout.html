@@ -1,6 +1,6 @@
 <div
   class="app-shell"
-  [class.marca-cooperativa]="usuario()?.rol === 'COOPERATIVA'"
+  [class.marca-cooperativa]="usuario()?.rol === 'COOPERATIVA' || usuario()?.rol === 'OFICINISTA'"
   [style.--coop-primario]="marca.colorPrimario()"
   [style.--coop-secundario]="marca.colorSecundario()"
   [style.--coop-texto-primario]="marca.textoPrimario()"
@@ -17,13 +17,13 @@
 
       <div class="sidebar-logo">
         <img
-          *ngIf="usuario()?.rol === 'COOPERATIVA' && marca.logoUrl() && !logoFallido()"
+          *ngIf="(usuario()?.rol === 'COOPERATIVA' || usuario()?.rol === 'OFICINISTA') && marca.logoUrl() && !logoFallido()"
           [src]="marca.logoUrl()"
           [alt]="'Logo de ' + marca.nombre()"
           (error)="logoFallido.set(true)"
         >
         <i
-          *ngIf="usuario()?.rol !== 'COOPERATIVA' || !marca.logoUrl() || logoFallido()"
+          *ngIf="(usuario()?.rol !== 'COOPERATIVA' && usuario()?.rol !== 'OFICINISTA') || !marca.logoUrl() || logoFallido()"
           class="bi bi-bus-front-fill"
         ></i>
       </div>
@@ -31,7 +31,7 @@
       <div>
 
         <strong class="d-block nombre-sidebar">
-          {{ usuario()?.rol === 'COOPERATIVA' ? marca.nombre() : 'EcuaRutas' }}
+          {{ usuario()?.rol === 'COOPERATIVA' || usuario()?.rol === 'OFICINISTA' ? marca.nombre() : 'EcuaRutas' }}
         </strong>
 
         <small class="text-white-50">
@@ -135,7 +135,7 @@
         <i class="bi bi-list fs-4"></i>
       </button>
 
-      <div *ngIf="usuario()?.rol === 'COOPERATIVA'" class="cabecera-marca d-none d-md-flex">
+      <div *ngIf="usuario()?.rol === 'COOPERATIVA' || usuario()?.rol === 'OFICINISTA'" class="cabecera-marca d-none d-md-flex">
         <i class="bi bi-building me-2"></i>
         {{ marca.nombre() }}
       </div>
@@ -156,6 +156,12 @@
           <span class="text-secondary small">
             {{ usuario()?.rol }}
           </span>
+          <small
+            *ngIf="usuario()?.rol === 'COOPERATIVA' || usuario()?.rol === 'OFICINISTA'"
+            class="d-block perfil-cooperativa-nombre"
+          >
+            {{ marca.nombre() }}
+          </small>
 
         </div>
 

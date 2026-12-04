@@ -58,7 +58,7 @@ export class Layout {
   constructor() {
     effect(() => {
       const usuario = this.usuario();
-      this.marca.activar(usuario?.rol === 'COOPERATIVA' ? usuario.cooperativaId : null);
+      this.marca.activar((usuario?.rol === 'COOPERATIVA' || usuario?.rol === 'OFICINISTA') ? usuario.cooperativaId : null);
     });
     effect(() => {
       this.marca.logoUrl();

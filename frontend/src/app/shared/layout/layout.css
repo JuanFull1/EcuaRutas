@@ -292,3 +292,14 @@
   .nombre-sidebar { max-width: 160px; }
   .cabecera-marca { display: none !important; }
 }
+/* La identidad visual tambien acompana al perfil del oficinista. */
+.app-shell.marca-cooperativa .user-avatar {
+  background: var(--coop-secundario);
+  color: var(--coop-texto-secundario);
+  border: 1px solid var(--coop-primario);
+}
+.perfil-cooperativa-nombre {
+  max-width: 230px;
+  color: var(--coop-acento-legible, #1769AA);
+  overflow-wrap: anywhere;
+}

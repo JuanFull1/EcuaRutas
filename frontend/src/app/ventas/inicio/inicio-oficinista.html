@@ -1,24 +1,31 @@
 <div class="container-fluid px-0">
 
-  <section
-    class="bg-white border rounded-4 p-4 mb-4"
-  >
-
-    <span
-      class="badge text-bg-success mb-3"
-    >
-      Oficinista
-    </span>
-
-    <h1 class="h3 fw-bold">
-      Panel de Ventas
-    </h1>
-
-    <p class="text-secondary mb-0">
-      Gestión de ventas, boletos,
-      pagos y validaciones.
-    </p>
-
+  <section class="bg-white border rounded-4 p-4 mb-4 ventas-marca">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <div class="ventas-logo">
+        <img
+          *ngIf="marca.logoUrl() && !logoFallido()"
+          [src]="marca.logoUrl()"
+          [alt]="'Logo de ' + marca.nombre()"
+          (error)="logoFallido.set(true)"
+        >
+        <i *ngIf="!marca.logoUrl() || logoFallido()" class="bi bi-bus-front-fill"></i>
+      </div>
+      <div class="flex-grow-1 min-w-0">
+        <span class="badge text-bg-success mb-2">Oficinista</span>
+        <h1 class="h3 fw-bold mb-1">{{ marca.nombre() }}</h1>
+        <p class="text-secondary mb-0">Panel de ventas, boletos y pagos.</p>
+      </div>
+    </div>
+    <div class="ventas-perfil" *ngIf="usuario() as actual">
+      <i class="bi bi-person-badge fs-4" aria-hidden="true"></i>
+      <div class="min-w-0">
+        <strong class="d-block">Mi perfil de oficinista</strong>
+        <span class="d-block">{{ actual.nombres }} {{ actual.apellidos }}</span>
+        <small class="d-block">{{ actual.correo }}</small>
+        <small class="d-block">Cooperativa asignada: {{ marca.nombre() }}</small>
+      </div>
+    </div>
   </section>
 
   <div class="row g-3">
