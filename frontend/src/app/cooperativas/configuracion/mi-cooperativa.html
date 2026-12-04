@@ -141,9 +141,12 @@
               >
 
               <small class="text-secondary">
-                Solo el administrador
-                puede modificarlo.
-              </small>
+                 Ingresa 13 digitos. Si no tiene RUC, deja el campo vacio.
+               </small>
+               <div *ngIf="formulario.controls.ruc.touched && formulario.controls.ruc.invalid"
+                    class="text-danger small mt-1">
+                 El RUC debe contener exactamente 13 digitos.
+               </div>
 
             </div>
 
@@ -184,6 +187,7 @@
                 formControlName="telefono"
                 placeholder="Ej. 032000000"
               >
+              <div *ngIf="formulario.controls.telefono.touched && formulario.controls.telefono.hasError('telefono')" class="text-danger small mt-1">El telefono debe tener entre 7 y 15 digitos.</div>
 
             </div>
 

@@ -414,6 +414,7 @@
 
                 <a
                   routerLink="/admin/usuarios"
+                  [queryParams]="{ cooperativaId: cooperativa.id }"
                   class="btn
                          btn-outline-secondary
                          btn-sm"
@@ -596,9 +597,17 @@
               type="text"
               class="form-control"
               formControlName="ruc"
-              maxlength="20"
-              placeholder="RUC de la cooperativa"
+              maxlength="13"
+              inputmode="numeric"
+              placeholder="RUC de 13 dígitos"
             >
+            <small class="text-secondary">
+              13 dígitos; no se aceptan RUC duplicados.
+            </small>
+            <div *ngIf="formulario.controls.ruc.touched && formulario.controls.ruc.invalid"
+                 class="text-danger small mt-1">
+              Ingresa un RUC ecuatoriano válido de 13 dígitos.
+            </div>
 
           </div>
 
@@ -728,11 +737,12 @@
                   class="form-control"
                   formControlName="password"
                 >
+              <div *ngIf="formularioUsuario.controls.password.touched && formularioUsuario.controls.password.hasError('contrasenaSegura')" class="text-danger small mt-1">Mayuscula, minuscula, numero, simbolo y al menos 8 caracteres.</div>
 
                 <small
                   class="text-secondary"
                 >
-                  Mínimo 8 caracteres.
+                  Mínimo 8 caracteres, mayúscula, minúscula, número y símbolo.
                 </small>
 
               </div>
