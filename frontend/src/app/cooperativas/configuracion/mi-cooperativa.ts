@@ -102,10 +102,8 @@ export class MiCooperativa
       ],
 
       ruc: [
-        {
-          value: '',
-          disabled: true
-        }
+        '',
+        [Validators.pattern(/^[0-9]{13}$/)]
       ],
 
       descripcion: [
@@ -402,6 +400,7 @@ export class MiCooperativa
       .actualizarMiCooperativa({
 
         nombre,
+        ruc: this.textoOpcional(valores.ruc),
 
         descripcion:
           this.textoOpcional(

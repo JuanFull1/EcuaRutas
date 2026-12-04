@@ -99,7 +99,8 @@ export class CooperativasAdmin
       ruc: [
         '',
         [
-          Validators.maxLength(20),
+          Validators.maxLength(13),
+          Validators.pattern(/^[0-9]{13}$/),
           rucEcuadorValidador
         ]
       ]
