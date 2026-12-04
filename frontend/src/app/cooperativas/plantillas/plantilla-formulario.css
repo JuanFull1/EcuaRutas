@@ -64,17 +64,6 @@
   grid-column: 1 / -1;
 }
 
-.generador {
-  margin-top: 1.1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--borde);
-}
-
-.generador-fila {
-  display: flex;
-  gap: 0.5rem;
-}
-
 .nota {
   margin: 0.8rem 0 0;
   font-size: 0.82rem;
@@ -153,6 +142,49 @@
   color: #aab4c2;
 }
 
+/* Secciones por piso */
+.pestanas {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid rgb(255 255 255 / 0.25);
+}
+
+.pestana {
+  padding: 0.5rem 1rem;
+  color: #e5eaf0;
+  background: transparent;
+  border: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  font-weight: 600;
+}
+
+.pestana.activa {
+  color: #111827;
+  background: #fbbf24;
+}
+
+.pestana-total {
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 0.2);
+  font-size: 0.8rem;
+}
+
+.nivel-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  color: #e5eaf0;
+  font-size: 0.8rem;
+}
+
+.nivel-controles input {
+  width: 6rem;
+}
+
 /* Fichas de asiento */
 .fichas-lista {
   display: grid;
@@ -212,17 +244,6 @@
 .ficha-texto small {
   color: var(--gris);
   font-size: 0.74rem;
-}
-
-.ficha-precio {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.precio-ejemplo {
-  margin-top: 1.1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--borde);
 }
 
 .elegido {

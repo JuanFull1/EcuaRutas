@@ -49,6 +49,8 @@ export class MapaAsientos {
   readonly seleccionado = input<PosicionAsiento | null>(null);
   /** Con varios pisos: una pestaña por piso o todos a la vez. */
   readonly vistaPisos = input<'pestanas' | 'juntos'>('pestanas');
+  /** Dibuja solo ese piso, sin pestañas (para editar cada nivel por separado). */
+  readonly soloPiso = input<number | null>(null);
   /** Miniatura sin números, precios ni leyenda (para tarjetas y listados). */
   readonly compacto = input(false);
 
@@ -70,11 +72,16 @@ export class MapaAsientos {
 
   readonly pisoActivo = computed(() => Math.min(this.pisoElegido(), this.pisos()));
 
-  readonly pisosVisibles = computed(() =>
-    this.vistaPisos() === 'pestanas' && this.pisos() > 1
+  readonly pisosVisibles = computed(() => {
+    const solo = this.soloPiso();
+    if (solo !== null) {
+      return [solo];
+    }
+
+    return this.vistaPisos() === 'pestanas' && this.pisos() > 1
       ? [this.pisoActivo()]
-      : this.listaPisos()
-  );
+      : this.listaPisos();
+  });
 
   elegirPiso(piso: number): void {
     this.pisoElegido.set(piso);

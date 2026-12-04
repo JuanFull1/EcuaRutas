@@ -297,8 +297,11 @@ public class PlantillaService : IPlantillaService
             throw new ConflictoException(
                 "No se puede cambiar la plantilla de este bus: existen boletos vendidos.");
 
-        var existePlantilla = await _db.PlantillasBus.AnyAsync(p => p.Id == plantillaId, ct);
-        if (!existePlantilla) return false;
+        var plantilla = await _db.PlantillasBus.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == plantillaId, ct);
+        if (plantilla is null) return false;
+        if (!plantilla.Activa)
+            throw new ConflictoException("La plantilla está inactiva.");
 
         var plantillaAsientos = await _db.PlantillaAsientos.AsNoTracking()
             .Where(a => a.PlantillaId == plantillaId)
@@ -306,6 +309,13 @@ public class PlantillaService : IPlantillaService
 
         if (plantillaAsientos.Count == 0)
             throw new ConflictoException("La plantilla no tiene asientos definidos.");
+
+        for (var piso = 1; piso <= plantilla.Pisos; piso++)
+        {
+            if (!plantillaAsientos.Any(a => a.Piso == piso && a.Activo))
+                throw new ConflictoException(
+                    $"La plantilla no tiene asientos en el Piso {piso}. Complétela antes de usarla.");
+        }
 
         if (await ProteccionBoletosVendidos.HayReferenciasDeAsientosAsync(_db, busId, ct))
             throw new ConflictoException(
@@ -338,6 +348,9 @@ public class PlantillaService : IPlantillaService
         _db.AsientosBus.AddRange(copias);
 
         bus.PlantillaId = plantillaId;
+        // Pisos y capacidad de la unidad siguen a la plantilla asignada.
+        bus.Pisos = plantilla.Pisos;
+        bus.Capacidad = (short)plantillaAsientos.Count(a => a.Activo);
         await _db.SaveChangesAsync(ct);
 
         return true;

@@ -46,6 +46,10 @@ export class PlantillasLista implements OnInit {
     return this.vistas()[id];
   }
 
+  asientosEnPiso(asientos: AsientoMapa[], piso: number): number {
+    return asientos.filter(a => a.piso === piso).length;
+  }
+
   eliminar(plantilla: PlantillaBus): void {
     const aviso =
       `¿Eliminar la plantilla "${plantilla.nombre}"? ` +
