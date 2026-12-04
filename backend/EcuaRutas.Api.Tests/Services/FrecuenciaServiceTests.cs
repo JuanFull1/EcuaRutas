@@ -526,7 +526,8 @@ public class FrecuenciaServiceTests
                         {
                             ["id"] = f.Id, ["cooperativa_id"] = f.CooperativaId, ["ruta_id"] = f.RutaId,
                             ["resolucion_ant_id"] = f.ResolucionAntId, ["codigo"] = f.Codigo,
-                            ["hora_salida"] = f.HoraSalida, ["activa"] = f.Activa, ["destacada"] = f.Destacada
+                            ["hora_salida"] = f.HoraSalida, ["activa"] = f.Activa, ["destacada"] = f.Destacada,
+                            ["grupo_bus_id"] = f.GrupoBusId
                         });
                 }
                 else throw new InvalidOperationException($"Consulta no contemplada: {sql}");

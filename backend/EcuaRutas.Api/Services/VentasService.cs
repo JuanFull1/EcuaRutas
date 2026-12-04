@@ -23,13 +23,18 @@ public class VentasService
         DateTime? desde,
         DateTime? hasta,
         int pagina,
-        int tamanoPagina)
+        int tamanoPagina,
+        long cooperativaId)
     {
+        if (cooperativaId <= 0)
+            throw new InvalidOperationException("El oficinista no tiene cooperativa asignada.");
+
         await ExpirarReservasAsync();
 
         pagina = Math.Max(1, pagina);
         tamanoPagina = Math.Clamp(tamanoPagina, 1, 100);
-        var consulta = _context.Ventas.AsNoTracking().AsQueryable();
+        var consulta = _context.Ventas.AsNoTracking()
+            .Where(v => v.Viaje.Frecuencia.CooperativaId == cooperativaId);
 
         if (!string.IsNullOrWhiteSpace(estado))
         {
@@ -49,13 +54,16 @@ public class VentasService
 
         if (desde.HasValue)
         {
-            var inicio = DateTime.SpecifyKind(desde.Value.Date, DateTimeKind.Utc);
+            // Fechas del calendario de Ecuador continental (UTC-05:00).
+            var inicio = DateTime.SpecifyKind(desde.Value.Date, DateTimeKind.Utc)
+                .AddHours(5);
             consulta = consulta.Where(v => v.CreadoEn >= inicio);
         }
 
         if (hasta.HasValue)
         {
-            var finExclusivo = DateTime.SpecifyKind(hasta.Value.Date.AddDays(1), DateTimeKind.Utc);
+            var finExclusivo = DateTime.SpecifyKind(hasta.Value.Date.AddDays(1), DateTimeKind.Utc)
+                .AddHours(5);
             consulta = consulta.Where(v => v.CreadoEn < finExclusivo);
         }
 
@@ -280,6 +288,16 @@ public class VentasService
                         $"El tipo del asiento {asiento.Numero} está inactivo.");
                 }
 
+                if (await _context.TiposAsientoDeshabilitados.AnyAsync(d =>
+                        d.TipoAsientoId == asiento.TipoAsientoId &&
+                        _context.Buses.Any(b =>
+                            b.Id == asiento.BusId &&
+                            b.CooperativaId == d.CooperativaId)))
+                {
+                    throw new ArgumentException(
+                        $"El asiento {asiento.Numero} no está disponible: su tipo está deshabilitado.");
+                }
+
                 var tarifa = await _context.TarifasFrecuencia
                     .FirstOrDefaultAsync(t =>
                         t.FrecuenciaId == viaje.FrecuenciaId &&
@@ -295,10 +313,9 @@ public class VentasService
                         $"No existe una tarifa activa para el tramo seleccionado del asiento {asiento.Numero}.");
                 }
 
-                var recargo =
-                    tarifa.PrecioBase *
-                    asiento.TipoAsiento.RecargoPorcentaje /
-                    100m;
+                var recargo = CalculoTarifa.Ajuste(
+                    tarifa.PrecioBase,
+                    asiento.TipoAsiento.RecargoPorcentaje);
 
                 var precioAntesDescuento =
                     tarifa.PrecioBase + recargo;
@@ -312,9 +329,9 @@ public class VentasService
                     porcentajeDescuento = 50;
                 }
 
-                var valorDescuento =
-                    precioAntesDescuento *
-                    porcentajeDescuento / 100m;
+                var valorDescuento = CalculoTarifa.Ajuste(
+                    precioAntesDescuento,
+                    porcentajeDescuento);
 
                 var precioFinal =
                     precioAntesDescuento -
@@ -542,20 +559,35 @@ public async Task CancelarReservaAsync(long ventaId)
 
 public async Task<ReservaResponse> ConfirmarVentaAsync(
     long ventaId,
-    long usuarioVendedorId)
+    long usuarioVendedorId,
+    long cooperativaId)
 {
+    if (cooperativaId <= 0)
+        throw new InvalidOperationException("El oficinista no tiene cooperativa asignada.");
+
     await using var transaction =
         await _context.Database.BeginTransactionAsync();
 
-    var venta = await _context.Ventas
-        .Include(v => v.VentaAsientos)
-            .ThenInclude(va => va.AsientoBus)
-        .FirstOrDefaultAsync(v => v.Id == ventaId);
+    // El pago en efectivo bloquea la MISMA venta que el registro bancario.
+    // Asi ambos flujos no pueden confirmar una compra simultaneamente.
+    var ventasBloqueadas = await _context.Ventas
+        .FromSqlInterpolated(
+            $"SELECT * FROM ventas WHERE id = {ventaId} FOR UPDATE")
+        .ToListAsync();
+    var venta = ventasBloqueadas.FirstOrDefault();
 
     if (venta == null)
-    {
         throw new ArgumentException("La venta no existe.");
-    }
+
+    await _context.Entry(venta).Reference(v => v.Viaje)
+        .Query().Include(v => v.Frecuencia).LoadAsync();
+
+    if (venta.Viaje.Frecuencia.CooperativaId != cooperativaId)
+        throw new InvalidOperationException("Esta venta no pertenece a tu cooperativa.");
+
+    await _context.Entry(venta).Collection(v => v.VentaAsientos)
+        .Query().Include(va => va.AsientoBus)
+        .Include(va => va.Boleto).LoadAsync();
 
     if (venta.Estado != "RESERVADA")
     {
@@ -565,7 +597,8 @@ public async Task<ReservaResponse> ConfirmarVentaAsync(
 
     var pagoExistente = await _context.Pagos.AnyAsync(p =>
         p.VentaId == ventaId &&
-        (p.Estado == "PENDIENTE" || p.Estado == "EN_REVISION" || p.Estado == "APROBADO"));
+        (p.Estado == "PENDIENTE" || p.Estado == "EN_REVISION" ||
+         p.Estado == "DEVUELTO" || p.Estado == "APROBADO"));
     if (pagoExistente)
     {
         throw new InvalidOperationException(
@@ -593,11 +626,17 @@ public async Task<ReservaResponse> ConfirmarVentaAsync(
             "La reserva ya expiró y no puede confirmarse.");
     }
 
+    if (venta.Viaje.SalidaProgramada <= DateTime.UtcNow)
+        throw new InvalidOperationException("El viaje ya salio; no es posible confirmar la venta.");
+
     if (venta.Total <= 0)
-    {
-        throw new InvalidOperationException(
-            "El total de la venta no es válido para registrar el pago.");
-    }
+        throw new InvalidOperationException("El total de la venta no es válido para registrar el pago.");
+
+    if (venta.VentaAsientos.Count == 0)
+        throw new InvalidOperationException("La venta no tiene asientos asociados.");
+
+    if (venta.VentaAsientos.Any(va => va.Boleto != null))
+        throw new InvalidOperationException("Esta venta ya tiene boletos emitidos.");
 
     var ahora = DateTime.UtcNow;
     venta.Estado = "PAGADA";

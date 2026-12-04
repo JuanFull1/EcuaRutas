@@ -13,6 +13,9 @@ public partial class Frecuencia
 
     public long ResolucionAntId { get; set; }
 
+    /// <summary>Nulo solo en frecuencias anteriores a la asignación por grupos.</summary>
+    public long? GrupoBusId { get; set; }
+
     public string? Codigo { get; set; }
 
     public TimeOnly HoraSalida { get; set; }

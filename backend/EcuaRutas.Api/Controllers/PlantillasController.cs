@@ -128,8 +128,15 @@ public class PlantillasController : ControllerBase
             return denegado;
         }
 
-        var plantilla = await _servicio.ActualizarAsync(id, request, ct);
-        return plantilla is null ? NotFound() : Ok(plantilla);
+        try
+        {
+            var plantilla = await _servicio.ActualizarAsync(id, request, ct);
+            return plantilla is null ? NotFound() : Ok(plantilla);
+        }
+        catch (ConflictoException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
     }
 
     [Authorize(Roles = "ADMIN,COOPERATIVA")]
@@ -150,8 +157,15 @@ public class PlantillasController : ControllerBase
             return denegado;
         }
 
-        var desactivada = await _servicio.DesactivarAsync(id, ct);
-        return desactivada ? NoContent() : NotFound();
+        try
+        {
+            var desactivada = await _servicio.DesactivarAsync(id, ct);
+            return desactivada ? NoContent() : NotFound();
+        }
+        catch (ConflictoException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
     }
 
     [HttpGet("{id:long}/asientos")]
@@ -207,6 +221,10 @@ public class PlantillasController : ControllerBase
         catch (RecursoNoEncontradoException ex)
         {
             return NotFound(new { mensaje = ex.Message });
+        }
+        catch (ConflictoException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
         }
     }
 

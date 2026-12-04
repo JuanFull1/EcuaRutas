@@ -18,6 +18,8 @@ public class OperacionBusService : IOperacionBusService
     private const string AsientoConfirmado = "CONFIRMADO";
     private const string ValidacionOk = "VALIDADO";
     private const string ValidacionRechazada = "RECHAZADO";
+    private const string AbordajePendiente = "PENDIENTE";
+    private const string ObservacionManual = "Abordaje registrado desde la lista, sin lectura de QR.";
 
     private readonly EcuaRutasDbContext _db;
 
@@ -31,7 +33,8 @@ public class OperacionBusService : IOperacionBusService
             .Select(v => new ViajeAsignadoDto(
                 v.Id, v.Estado, v.SalidaProgramada, v.IniciadoEn,
                 v.BusId, v.Bus.NumeroInterno, v.Bus.Placa, v.FrecuenciaId,
-                v.Frecuencia.Ruta.OrigenLugar.Nombre, v.Frecuencia.Ruta.DestinoLugar.Nombre))
+                v.Frecuencia.Ruta.OrigenLugar.Nombre, v.Frecuencia.Ruta.DestinoLugar.Nombre,
+                v.Frecuencia.Codigo))
             .ToListAsync(ct);
 
     public async Task<ViajeDto> IniciarViajeAsync(long viajeId, long usuarioBusId, CancellationToken ct = default)
@@ -59,6 +62,61 @@ public class OperacionBusService : IOperacionBusService
             .FirstOrDefaultAsync(b => b.QrToken == token, ct)
             ?? throw new ReglaNegocioException(404, "No existe un boleto con ese código QR.");
 
+        return await RegistrarAbordajeAsync(boleto, viajeId, usuarioBusId, null, ct);
+    }
+
+    public async Task<OcupacionAsientoDto> AbordarDesdeListaAsync(
+        long viajeId, long ventaAsientoId, long usuarioBusId, CancellationToken ct = default)
+    {
+        var viaje = await CargarViajeAsignadoAsync(viajeId, usuarioBusId, ct);
+        ExigirEnCurso(viaje);
+
+        var boleto = await _db.Boletos.Include(b => b.VentaAsiento)
+            .FirstOrDefaultAsync(b => b.VentaAsientoId == ventaAsientoId && b.VentaAsiento.ViajeId == viajeId, ct)
+            ?? throw new ReglaNegocioException(404, "No hay un boleto emitido para ese asiento en este viaje.");
+
+        return await RegistrarAbordajeAsync(boleto, viajeId, usuarioBusId, ObservacionManual, ct);
+    }
+
+    public async Task<IReadOnlyList<PasajeroViajeDto>> ListarPasajerosAsync(
+        long viajeId, long usuarioBusId, CancellationToken ct = default)
+    {
+        await CargarViajeAsignadoAsync(viajeId, usuarioBusId, ct);
+
+        var ventas = await _db.VentaAsientos.AsNoTracking()
+            .Include(v => v.Pasajero)
+            .Include(v => v.AsientoBus)
+            .Include(v => v.Boleto)
+            .Include(v => v.OrigenRutaParada).ThenInclude(p => p.Lugar)
+            .Include(v => v.DestinoRutaParada).ThenInclude(p => p.Lugar)
+            .Where(v => v.ViajeId == viajeId
+                && (v.EstadoAsiento == AsientoConfirmado || v.EstadoAsiento == AsientoUtilizado))
+            .OrderBy(v => v.OrdenOrigen).ThenBy(v => v.AsientoBus.Numero)
+            .ToListAsync(ct);
+        var ocupaciones = await _db.OcupacionesAsientos.AsNoTracking()
+            .Where(o => o.ViajeId == viajeId && o.Estado != EstadosOcupacion.Cancelado)
+            .ToListAsync(ct);
+
+        return ventas.Select(v =>
+        {
+            var ocupacion = ocupaciones.Where(o => o.VentaAsientoId == v.Id)
+                .OrderByDescending(o => o.Id).FirstOrDefault();
+            var estado = ocupacion?.Estado ?? AbordajePendiente;
+
+            return new PasajeroViajeDto(
+                v.Id, v.AsientoBus.Numero, v.AsientoBus.Piso,
+                $"{v.Pasajero.Nombres} {v.Pasajero.Apellidos}", v.Pasajero.Documento,
+                v.OrigenRutaParada.Lugar.Nombre, v.DestinoRutaParada.Lugar.Nombre, v.DestinoRutaParadaId,
+                v.Boleto?.CodigoBoleto, v.Boleto?.Estado,
+                estado, ocupacion?.Id,
+                estado is EstadosOcupacion.Abordado or EstadosOcupacion.Liberado ? ocupacion!.AbordadoEn : null);
+        }).ToList();
+    }
+
+    // Punto único de abordaje (QR o lista): valida el boleto, registra la ocupación y la auditoría.
+    private async Task<OcupacionAsientoDto> RegistrarAbordajeAsync(
+        Boleto boleto, long viajeId, long usuarioBusId, string? observacion, CancellationToken ct)
+    {
         var rechazo = MotivoRechazo(boleto, viajeId);
         if (rechazo is not null)
         {
@@ -68,6 +126,13 @@ public class OperacionBusService : IOperacionBusService
         }
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+        // Si antes se marcó "no abordó" y el pasajero llegó, ese registro deja de contar.
+        var noPresentados = await _db.OcupacionesAsientos
+            .Where(o => o.VentaAsientoId == boleto.VentaAsientoId && o.Estado == EstadosOcupacion.NoPresentado)
+            .ToListAsync(ct);
+        foreach (var anterior in noPresentados) anterior.Estado = EstadosOcupacion.Cancelado;
+
         long ocupacionId;
         try
         {
@@ -78,11 +143,13 @@ public class OperacionBusService : IOperacionBusService
         }
         catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.RaiseException or PostgresErrorCodes.UniqueViolation)
         {
-            throw new ReglaNegocioException(409, ex.MessageText);
+            throw new ReglaNegocioException(409, ex.SqlState == PostgresErrorCodes.UniqueViolation
+                ? "El asiento todavía figura ocupado. Registre primero el descenso del pasajero anterior."
+                : ex.MessageText);
         }
 
         boleto.Estado = BoletoUsado;
-        _db.ValidacionesBoletos.Add(NuevaValidacion(boleto.Id, viajeId, usuarioBusId, ValidacionOk, null));
+        _db.ValidacionesBoletos.Add(NuevaValidacion(boleto.Id, viajeId, usuarioBusId, ValidacionOk, observacion));
         await _db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
@@ -100,7 +167,8 @@ public class OperacionBusService : IOperacionBusService
             ?? throw new ReglaNegocioException(404, "El asiento vendido no pertenece a este viaje.");
         if (venta.EstadoAsiento != AsientoConfirmado)
             throw new ReglaNegocioException(409, "Solo se marca como no presentado un asiento CONFIRMADO.");
-        if (await _db.OcupacionesAsientos.AnyAsync(o => o.VentaAsientoId == venta.Id, ct))
+        if (await _db.OcupacionesAsientos.AnyAsync(
+                o => o.VentaAsientoId == venta.Id && o.Estado != EstadosOcupacion.Cancelado, ct))
             throw new ReglaNegocioException(409, "El asiento ya tiene un registro de ocupación.");
 
         var ocupacion = new OcupacionesAsiento
@@ -215,6 +283,23 @@ public class OperacionBusService : IOperacionBusService
         if (await _db.OcupacionesAsientos.AnyAsync(o => o.ViajeId == viajeId && o.Estado == EstadosOcupacion.Abordado, ct))
             throw new ReglaNegocioException(409, "No se puede finalizar el viaje mientras haya pasajeros abordados sin liberar.");
 
+        // Quien tenía asiento pagado y nunca se registró queda como "no abordó".
+        var sinRegistro = await _db.VentaAsientos.AsNoTracking()
+            .Where(v => v.ViajeId == viajeId && v.EstadoAsiento == AsientoConfirmado
+                && !v.OcupacionesAsientos.Any(o => o.Estado != EstadosOcupacion.Cancelado))
+            .ToListAsync(ct);
+        _db.OcupacionesAsientos.AddRange(sinRegistro.Select(v => new OcupacionesAsiento
+        {
+            VentaAsientoId = v.Id,
+            ViajeId = viajeId,
+            AsientoBusId = v.AsientoBusId,
+            PasajeroId = v.PasajeroId,
+            ParadaAbordajeId = v.OrigenRutaParadaId,
+            UsuarioBusAbordajeId = usuarioBusId,
+            Estado = EstadosOcupacion.NoPresentado,
+            Observacion = "No abordó (registrado al finalizar el viaje)."
+        }));
+
         viaje.Estado = EstadosViaje.Finalizado;
         viaje.FinalizadoEn = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
@@ -224,15 +309,21 @@ public class OperacionBusService : IOperacionBusService
     public async Task<ReporteViajeDto> ObtenerReporteAsync(long viajeId, long usuarioBusId, CancellationToken ct = default)
         => await ConstruirReporteAsync(await CargarViajeAsignadoAsync(viajeId, usuarioBusId, ct), ct);
 
-    public async Task<IReadOnlyList<ViajeAsignadoDto>> ListarHistorialAsync(long usuarioBusId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<HistorialViajeDto>> ListarHistorialAsync(
+        long usuarioBusId, CancellationToken ct = default)
         => await _db.Viajes.AsNoTracking()
-            .Where(v => v.UsuarioBusId == usuarioBusId && v.Estado == EstadosViaje.Finalizado)
+            .Where(v => v.UsuarioBusId == usuarioBusId)
             .OrderByDescending(v => v.SalidaProgramada)
-            .Select(v => new ViajeAsignadoDto(
-                v.Id, v.Estado, v.SalidaProgramada, v.IniciadoEn,
-                v.BusId, v.Bus.NumeroInterno, v.Bus.Placa, v.FrecuenciaId,
-                v.Frecuencia.Ruta.OrigenLugar.Nombre, v.Frecuencia.Ruta.DestinoLugar.Nombre))
+            .Select(v => new HistorialViajeDto(
+                v.Id, v.Estado, v.SalidaProgramada, v.IniciadoEn, v.FinalizadoEn,
+                v.Bus.NumeroInterno, v.Bus.Placa,
+                v.FrecuenciaId, v.Frecuencia.Codigo, v.Frecuencia.HoraSalida,
+                v.Frecuencia.Ruta.OrigenLugar.Nombre, v.Frecuencia.Ruta.DestinoLugar.Nombre,
+                v.OcupacionesAsientos.Count(o =>
+                    o.Estado == EstadosOcupacion.Abordado || o.Estado == EstadosOcupacion.Liberado),
+                v.OcupacionesAsientos.Count(o => o.Estado == EstadosOcupacion.NoPresentado)))
             .ToListAsync(ct);
+
     // --- PRIVADOS ---
     private async Task<Viaje> CargarViajeAsignadoAsync(long viajeId, long usuarioBusId, CancellationToken ct)
     {

@@ -14,13 +14,17 @@ import {
 } from '@angular/common';
 
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService } from '../../../services/auth.service';
+import { CompraPendienteService } from '../../../services/compra-pendiente.service';
 
 import {
   ClienteApiService,
   LugarCliente,
   ViajeCliente,
   AsientoDisponibleCliente,
+  AcompananteReserva,
   ReservaClienteResponse
 } from '../../services/cliente-api.service';
 
@@ -58,6 +62,15 @@ export class BuscarViajes implements OnInit {
   private readonly cdr =
     inject(ChangeDetectorRef);
 
+  private readonly authService =
+    inject(AuthService);
+
+  private readonly router =
+    inject(Router);
+
+  private readonly compraPendiente =
+    inject(CompraPendienteService);
+
   private readonly dialogoReserva =
     viewChild.required<ElementRef<HTMLDialogElement>>(
       'dialogoReserva'
@@ -82,9 +95,54 @@ export class BuscarViajes implements OnInit {
 
   viajeSeleccionado: ViajeCliente | null = null;
 
+  private detallesAbiertos = new Set<number>();
+
+  detallesVisibles(viajeId: number): boolean {
+    return this.detallesAbiertos.has(viajeId);
+  }
+
+  alternarDetalles(viajeId: number): void {
+    if (this.detallesAbiertos.has(viajeId)) {
+      this.detallesAbiertos.delete(viajeId);
+    } else {
+      this.detallesAbiertos.add(viajeId);
+    }
+  }
+
   asientosDisponibles: AsientoDisponibleCliente[] = [];
 
-  asientoSeleccionadoId: number | null = null;
+  // Asientos elegidos: el primero es el del titular; los demás son acompañantes.
+  seleccionadosIds: number[] = [];
+
+  acompanantes: AcompananteReserva[] = [];
+
+  readonly maxAsientosPorCompra = 5;
+
+  get asientoSeleccionadoId(): number | null {
+    return this.seleccionadosIds[0] ?? null;
+  }
+
+  set asientoSeleccionadoId(id: number | null) {
+    this.seleccionadosIds = id ? [id] : [];
+  }
+
+  get totalSeleccion(): number {
+    return this.asientosDisponibles
+      .filter(a => this.seleccionadosIds.includes(a.asientoBusId))
+      .reduce((suma, a) => suma + a.precioFinal, 0);
+  }
+
+  /** Asientos elegidos con su precio, para el desglose previo a la compra. */
+  get detalleSeleccion(): AsientoDisponibleCliente[] {
+    return this.seleccionadosIds
+      .map(id => this.asientosDisponibles.find(a => a.asientoBusId === id))
+      .filter((a): a is AsientoDisponibleCliente => !!a);
+  }
+
+  numeroAsiento(asientoBusId: number): string {
+    return this.asientosDisponibles
+      .find(a => a.asientoBusId === asientoBusId)?.numero ?? '';
+  }
 
   documento = '';
   documentoDesdePerfil = false;
@@ -99,6 +157,8 @@ export class BuscarViajes implements OnInit {
   ngOnInit(): void {
 
     this.cargarLugares();
+
+    this.restaurarCompraPendiente();
 
     this.clienteApi.obtenerCedulaCliente().subscribe({
       next: perfil => {
@@ -342,8 +402,9 @@ export class BuscarViajes implements OnInit {
       asiento => {
 
         const seleccionado =
-          asiento.asientoBusId ===
-          this.asientoSeleccionadoId;
+          this.seleccionadosIds.includes(
+            asiento.asientoBusId
+          );
 
         return {
           numero:
@@ -383,6 +444,58 @@ export class BuscarViajes implements OnInit {
     );
   }
 
+  // Después de iniciar sesión o registrarse, retoma la compra que quedó pendiente.
+  private restaurarCompraPendiente(): void {
+
+    if (!this.authService.tieneRol('CLIENTE')) {
+      return;
+    }
+
+    const pendiente = this.compraPendiente.obtener();
+
+    if (!pendiente) {
+      return;
+    }
+
+    this.compraPendiente.limpiar();
+
+    this.origenLugarId = pendiente.origenLugarId;
+    this.destinoLugarId = pendiente.destinoLugarId;
+    this.fecha = pendiente.fecha;
+    this.buscando = true;
+
+    this.clienteApi
+      .buscarViajes(
+        pendiente.origenLugarId,
+        pendiente.destinoLugarId,
+        pendiente.fecha
+      )
+      .subscribe({
+
+        next: viajes => {
+
+          this.viajes = viajes;
+          this.busquedaRealizada = true;
+          this.buscando = false;
+
+          const viaje = viajes.find(
+            v => v.viajeId === pendiente.viajeId
+          );
+
+          if (viaje) {
+            this.abrirReserva(viaje, pendiente.asientoBusId);
+          }
+
+          this.cdr.markForCheck();
+        },
+
+        error: () => {
+          this.buscando = false;
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
   limpiarFiltros(): void {
 
     this.cooperativaFiltro = '';
@@ -390,7 +503,8 @@ export class BuscarViajes implements OnInit {
   }
 
   abrirReserva(
-    viaje: ViajeCliente
+    viaje: ViajeCliente,
+    asientoPreseleccionadoId?: number
   ): void {
 
     this.viajeSeleccionado =
@@ -398,8 +512,9 @@ export class BuscarViajes implements OnInit {
 
     this.asientosDisponibles = [];
 
-    this.asientoSeleccionadoId =
-      null;
+    this.seleccionadosIds = [];
+
+    this.acompanantes = [];
 
     this.errorReserva = '';
 
@@ -419,6 +534,18 @@ export class BuscarViajes implements OnInit {
 
           this.asientosDisponibles =
             respuesta.asientos;
+
+          if (
+            asientoPreseleccionadoId &&
+            respuesta.asientos.some(
+              a =>
+                a.asientoBusId === asientoPreseleccionadoId &&
+                a.disponible !== false
+            )
+          ) {
+            this.asientoSeleccionadoId =
+              asientoPreseleccionadoId;
+          }
 
           this.cargandoAsientos = false;
 
@@ -457,8 +584,31 @@ export class BuscarViajes implements OnInit {
       return;
     }
 
-    this.asientoSeleccionadoId =
-      asiento.asientoBusId;
+    const id = asiento.asientoBusId;
+
+    if (this.seleccionadosIds.includes(id)) {
+      this.seleccionadosIds =
+        this.seleccionadosIds.filter(x => x !== id);
+    } else {
+      if (this.seleccionadosIds.length >= this.maxAsientosPorCompra) {
+        this.errorReserva =
+          `Puedes comprar hasta ${this.maxAsientosPorCompra} boletos por operación.`;
+        return;
+      }
+      this.seleccionadosIds = [...this.seleccionadosIds, id];
+    }
+
+    // Acompañantes = todos los asientos elegidos menos el del titular.
+    this.acompanantes =
+      this.seleccionadosIds.slice(1).map(
+        asientoBusId =>
+          this.acompanantes.find(a => a.asientoBusId === asientoBusId) ?? {
+            asientoBusId,
+            documento: '',
+            nombres: '',
+            apellidos: ''
+          }
+      );
 
     this.errorReserva = '';
   }
@@ -477,8 +627,9 @@ export class BuscarViajes implements OnInit {
 
     this.asientosDisponibles = [];
 
-    this.asientoSeleccionadoId =
-      null;
+    this.seleccionadosIds = [];
+
+    this.acompanantes = [];
 
     this.errorReserva = '';
 
@@ -492,6 +643,38 @@ export class BuscarViajes implements OnInit {
       !this.asientoSeleccionadoId ||
       this.reservando
     ) {
+      return;
+    }
+
+    // Sin sesión de cliente: guarda la selección y pide iniciar sesión.
+    if (!this.authService.tieneRol('CLIENTE')) {
+
+      if (this.authService.estaAutenticado()) {
+        this.errorReserva =
+          'Para comprar pasajes ingresa con una cuenta de cliente.';
+        return;
+      }
+
+      if (
+        this.origenLugarId &&
+        this.destinoLugarId &&
+        this.asientoSeleccionadoId
+      ) {
+        this.compraPendiente.guardar({
+          origenLugarId: this.origenLugarId,
+          destinoLugarId: this.destinoLugarId,
+          fecha: this.fecha,
+          viajeId: this.viajeSeleccionado.viajeId,
+          asientoBusId: this.asientoSeleccionadoId
+        });
+      }
+
+      this.dialogoReserva().nativeElement.close();
+
+      void this.router.navigate(['/login'], {
+        queryParams: { returnUrl: '/cliente/buscar-viajes' }
+      });
+
       return;
     }
 
@@ -517,6 +700,19 @@ export class BuscarViajes implements OnInit {
       return;
     }
 
+    for (const acompanante of this.acompanantes) {
+      if (!/^\d{10}$/.test(acompanante.documento.trim())) {
+        this.errorReserva =
+          `Ingresa la cédula de 10 dígitos del pasajero del asiento ${this.numeroAsiento(acompanante.asientoBusId)}.`;
+        return;
+      }
+      if (!acompanante.nombres.trim() || !acompanante.apellidos.trim()) {
+        this.errorReserva =
+          `Ingresa nombres y apellidos del pasajero del asiento ${this.numeroAsiento(acompanante.asientoBusId)}.`;
+        return;
+      }
+    }
+
     this.reservando = true;
 
     this.errorReserva = '';
@@ -539,7 +735,15 @@ export class BuscarViajes implements OnInit {
             .destinoRutaParadaId,
 
         documento:
-          this.documento.trim()
+          this.documento.trim(),
+
+        asientos:
+          this.acompanantes.map(a => ({
+            asientoBusId: a.asientoBusId,
+            documento: a.documento.trim(),
+            nombres: a.nombres.trim(),
+            apellidos: a.apellidos.trim()
+          }))
 
       })
       .subscribe({

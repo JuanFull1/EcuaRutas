@@ -1,0 +1,765 @@
+<div class="validacion-pagos">
+
+  @if (vistaPreviaUrl) {
+
+    <div class="pago-preview-fondo">
+
+      <section
+        class="pago-preview-dialogo"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Vista previa del comprobante"
+      >
+
+        <header class="pago-preview-cabecera">
+
+          <h2>Comprobante de pago</h2>
+
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="cerrarVistaPrevia()"
+          >
+            <i class="bi bi-x-lg me-1"></i>
+            Cerrar
+          </button>
+
+        </header>
+
+        <div class="pago-preview-contenido">
+
+          @if (vistaPreviaEsPdf && vistaPreviaPdf) {
+
+            <iframe
+              [src]="vistaPreviaPdf"
+              title="Vista previa del comprobante PDF"
+            ></iframe>
+
+          } @else {
+
+            <img
+              [src]="vistaPreviaUrl"
+              alt="Imagen del comprobante de pago"
+            />
+
+          }
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+
+  @if (!modoDetalle) {
+
+  <header class="mb-4">
+
+    <span
+      class="badge text-bg-primary mb-2"
+    >
+      Punto de venta
+    </span>
+
+    <h1 class="h2 mb-1">
+
+      <i
+        class="bi bi-bank me-2"
+      ></i>
+
+      Validación de pagos
+
+    </h1>
+
+    <p class="text-secondary mb-0">
+      Revisa los comprobantes enviados
+      por clientes de tu cooperativa.
+    </p>
+
+  </header>
+
+
+  <section class="filtros">
+
+    <div
+      class="row g-3 align-items-end"
+    >
+
+      <div
+        class="col-12 col-md-5"
+      >
+
+        <label
+          class="form-label"
+        >
+          Estado del pago
+        </label>
+
+        <select
+          class="form-select"
+          [(ngModel)]="estadoFiltro"
+        >
+
+          <option value="">
+            Todos
+          </option>
+
+          <option
+            value="EN_REVISION"
+          >
+            En revisión
+          </option>
+
+          <option
+            value="APROBADO"
+          >
+            Aprobado
+          </option>
+
+          <option
+            value="RECHAZADO"
+          >
+            Rechazado
+          </option>
+          <option value="DEVUELTO">Devuelto para correccion</option>
+
+          <option
+            value="PENDIENTE"
+          >
+            Pendiente de comprobante
+          </option>
+
+        </select>
+
+      </div>
+
+
+      <div
+        class="col-12 col-md-3"
+      >
+
+        <button
+          type="button"
+          class="btn btn-primary w-100"
+          [disabled]="cargando"
+          (click)="cargar()"
+        >
+
+          <i
+            class="bi bi-search me-1"
+          ></i>
+
+          Consultar
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  }
+
+  @if (mensaje) {
+
+    <div
+      class="alert alert-success mt-3"
+    >
+
+      <i
+        class="bi bi-check-circle me-2"
+      ></i>
+
+      {{ mensaje }}
+
+    </div>
+
+  }
+
+
+  @if (error) {
+
+    <div
+      class="alert alert-danger mt-3"
+    >
+
+      <i
+        class="bi bi-exclamation-triangle me-2"
+      ></i>
+
+      {{ error }}
+
+    </div>
+
+  }
+
+
+  @if (cargando) {
+
+    <div
+      class="text-center py-5"
+    >
+
+      <span
+        class="spinner-border text-primary"
+      ></span>
+
+      <p
+        class="text-secondary mt-3"
+      >
+        Consultando pagos...
+      </p>
+
+    </div>
+
+  } @else {
+
+    <section
+      class="pagos-listado"
+    >
+
+      <div
+        class="d-flex justify-content-between align-items-center mb-3"
+      >
+
+        <h2 class="h5 mb-0">
+          {{ modoDetalle ? 'Pagos y comprobantes de esta venta' : 'Comprobantes' }}
+        </h2>
+
+        <span
+          class="text-secondary"
+        >
+          {{ pagosFiltrados.length }}
+          registro(s)
+        </span>
+
+      </div>
+
+
+            <div class="pago-paginador" *ngIf="pagosFiltrados.length > 10">
+        <span>Pagina {{ paginaPagos }} de {{ totalPaginasPagos }}</span>
+        <div>
+          <button type="button" class="btn btn-sm btn-outline-primary"
+            [disabled]="paginaPagos <= 1" (click)="cambiarPaginaPagos(paginaPagos - 1)">Anterior</button>
+          <button type="button" class="btn btn-sm btn-outline-primary"
+            [disabled]="paginaPagos >= totalPaginasPagos" (click)="cambiarPaginaPagos(paginaPagos + 1)">Siguiente</button>
+        </div>
+      </div>
+@for (
+        pago of pagosVisibles;
+        track pago.pagoId
+      ) {
+
+        <article
+          class="pago-card"
+        >
+
+          <header
+            class="pago-cabecera"
+          >
+
+            <div>
+
+              <small>
+                Venta
+              </small>
+
+              <strong>
+                {{ pago.codigoVenta }}
+              </strong>
+
+            </div>
+
+
+            <span
+              class="badge"
+              [class.text-bg-info]="
+                pago.estado ===
+                'EN_REVISION'
+              "
+              [class.text-bg-success]="
+                pago.estado ===
+                'APROBADO'
+              "
+              [class.text-bg-danger]="
+                pago.estado ===
+                'RECHAZADO'
+              "
+              [class.text-bg-warning]="
+                pago.estado === 'PENDIENTE' || pago.estado === 'DEVUELTO'
+              "
+            >
+              {{ pago.estado }}
+            </span>
+
+          </header>
+
+
+          <div class="pago-grid">
+
+            <div>
+
+              <small>
+                Ruta
+              </small>
+
+              <strong>
+                {{ pago.rutaNombre }}
+              </strong>
+
+              <span>
+                {{ pago.origen }}
+                →
+                {{ pago.destino }}
+              </span>
+
+            </div>
+
+
+            <div>
+
+              <small>
+                Viaje
+              </small>
+
+              <strong>
+                {{
+                  pago.salidaProgramada
+                    | date:'dd/MM/yyyy HH:mm'
+                }}
+              </strong>
+
+              <span>
+                Pago:
+                {{ pago.metodo }}
+              </span>
+
+            </div>
+
+
+            <div>
+
+              <small>
+                Pasajero(s)
+              </small>
+
+              @for (
+                asiento of pago.asientos;
+                track asiento.numeroAsiento
+              ) {
+
+                <span>
+                  {{ asiento.pasajero }}
+                  ·
+                  {{ asiento.documento }}
+                  · Asiento
+                  {{ asiento.numeroAsiento }}
+                </span>
+
+              }
+
+            </div>
+
+
+            <div
+              class="text-end"
+            >
+
+              <small>
+                Total
+              </small>
+
+              <strong
+                class="total"
+              >
+                ${{
+                  pago.monto
+                    | number:'1.2-2'
+                }}
+              </strong>
+
+            </div>
+
+          </div>
+
+
+          @if (pago.observacion) {
+
+            <div
+              class="observacion"
+            >
+
+              <strong>
+                Observación:
+              </strong>
+
+              {{ pago.observacion }}
+
+            </div>
+
+          }
+
+
+          <footer
+            class="pago-acciones"
+          >
+
+            <div
+              class="d-flex flex-wrap gap-2"
+            >
+
+              @if (
+                pago.comprobanteDisponible
+              ) {
+
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  [disabled]="
+                    abriendoId !== null
+                  "
+                  (click)="
+                    verComprobante(pago)
+                  "
+                >
+
+                  <i
+                    class="bi bi-eye me-1"
+                  ></i>
+
+                  Abrir comprobante
+
+                </button>
+
+
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  [disabled]="
+                    abriendoId !== null
+                  "
+                  (click)="
+                    descargarComprobante(pago)
+                  "
+                >
+
+                  <i
+                    class="bi bi-download me-1"
+                  ></i>
+
+                  Descargar
+
+                </button>
+
+              } @else if (modoDetalle) {
+                <span class="small text-secondary">
+                  Este pago no tiene comprobante adjunto.
+                </span>
+              }
+
+            </div>
+
+
+            @if (
+              pago.estado ===
+              'EN_REVISION'
+            ) {
+
+              <div
+                class="d-flex flex-wrap gap-2"
+              >
+
+                <button
+                  type="button"
+                  class="btn btn-outline-warning"
+                  [disabled]="procesandoId !== null"
+                  (click)="abrirDevolver(pago)"
+                >
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>
+                  Devolver para correccion
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-outline-danger"
+                  [disabled]="
+                    procesandoId !== null
+                  "
+                  (click)="
+                    abrirRechazar(pago)
+                  "
+                >
+
+                  <i
+                    class="bi bi-x-circle me-1"
+                  ></i>
+
+                  Rechazar
+
+                </button>
+
+
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  [disabled]="
+                    procesandoId !== null
+                  "
+                  (click)="
+                    abrirAprobar(pago)
+                  "
+                >
+
+                  <i
+                    class="bi bi-check-circle me-1"
+                  ></i>
+
+                  Aprobar pago
+
+                </button>
+
+              </div>
+
+            }
+
+          </footer>
+
+        </article>
+
+      } @empty {
+
+        <div
+          class="estado-vacio"
+        >
+
+          <i
+            class="bi bi-receipt-cutoff"
+          ></i>
+
+          <h5>
+            No hay comprobantes
+          </h5>
+
+          <p>
+            @if (modoDetalle) {
+              Esta venta no tiene pagos ni comprobantes registrados.
+            } @else {
+              No existen pagos para el estado seleccionado.
+            }
+          </p>
+
+        </div>
+
+      }
+
+    </section>
+
+  }
+
+</div>
+
+
+@if (
+  pagoSeleccionado &&
+  accion
+) {
+
+  <div
+    class="modal-validacion-fondo"
+  >
+
+    <section
+      class="modal-validacion"
+      role="dialog"
+      aria-modal="true"
+    >
+
+      <header
+        class="modal-validacion-header"
+      >
+
+        <div>
+
+          <h2
+            class="h4 mb-1"
+          >
+            {{ tituloModal }}
+          </h2>
+
+          <p
+            class="text-secondary mb-0"
+          >
+            Venta
+            {{ pagoSeleccionado.codigoVenta }}
+          </p>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="btn-close"
+          [disabled]="
+            procesandoId !== null
+          "
+          (click)="cerrarModal()"
+        ></button>
+
+      </header>
+
+
+      @if (
+        accion ===
+        'APROBAR'
+      ) {
+
+        <div
+          class="alert alert-success"
+        >
+
+          <i
+            class="bi bi-check-circle me-2"
+          ></i>
+
+          Al aprobar se confirmará
+          el pago y se emitirán
+          automáticamente los boletos
+          con QR.
+
+        </div>
+
+      } @else {
+
+        <div
+          class="alert alert-warning"
+        >
+
+          <i
+            class="bi bi-exclamation-triangle me-2"
+          ></i>
+
+          @if (accion === 'DEVOLVER') {
+            El cliente podrá subir un comprobante corregido desde Mis compras,
+            sin crear otra reserva. El intento anterior quedará en el historial.
+          } @else {
+            El cliente será notificado y podrá realizar otro intento de pago.
+          }
+
+        </div>
+
+      }
+
+
+      <div class="mb-3">
+
+        <label
+          class="form-label fw-semibold"
+        >
+
+          {{
+            accion === 'RECHAZAR'
+              ? 'Motivo del rechazo'
+              : accion === 'DEVOLVER'
+                ? 'Correccion solicitada'
+                : 'Observación (opcional)'
+          }}
+
+        </label>
+
+        <textarea
+          class="form-control"
+          rows="4"
+          maxlength="500"
+          [(ngModel)]="observacion"
+          [placeholder]="
+            accion === 'RECHAZAR'
+              ? 'Ej.: El valor no coincide o el comprobante no es legible.'
+              : accion === 'DEVOLVER'
+                ? 'Ej.: Envia una imagen mas clara de la transferencia.'
+                : 'Observación de la validación.'
+          "
+        ></textarea>
+
+      </div>
+
+
+      @if (errorModal) {
+
+        <div
+          class="alert alert-danger"
+        >
+          {{ errorModal }}
+        </div>
+
+      }
+
+
+      <div
+        class="d-flex justify-content-end gap-2"
+      >
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="
+            procesandoId !== null
+          "
+          (click)="cerrarModal()"
+        >
+          Cancelar
+        </button>
+
+
+        <button
+          type="button"
+          class="btn"
+          [class.btn-success]="
+            accion === 'APROBAR'
+          "
+          [class.btn-danger]="
+            accion === 'RECHAZAR'
+          "
+          [class.btn-warning]="accion === 'DEVOLVER'"
+          [disabled]="
+            procesandoId !== null
+          "
+          (click)="
+            confirmarAccion()
+          "
+        >
+
+          @if (
+            procesandoId !== null
+          ) {
+
+            <span
+              class="spinner-border spinner-border-sm me-2"
+            ></span>
+
+            Procesando...
+
+          } @else {
+
+            {{
+              accion === 'APROBAR'
+                ? 'Confirmar aprobación'
+                : accion === 'DEVOLVER'
+                  ? 'Devolver para corrección'
+                  : 'Confirmar rechazo'
+            }}
+
+          }
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

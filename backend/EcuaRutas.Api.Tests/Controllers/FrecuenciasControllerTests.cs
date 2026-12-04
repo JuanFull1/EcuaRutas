@@ -9,8 +9,8 @@ namespace EcuaRutas.Api.Tests.Controllers;
 
 public class FrecuenciasControllerTests
 {
-    private static CrearFrecuenciaDto CrearDto() => new() { CooperativaId = 1, RutaId = 2, ResolucionAntId = 3, HoraSalida = TimeOnly.MinValue };
-    private static ActualizarFrecuenciaDto EditarDto() => new() { CooperativaId = 1, RutaId = 2, ResolucionAntId = 3, HoraSalida = TimeOnly.MinValue, Activa = false };
+    private static CrearFrecuenciaDto CrearDto() => new() { CooperativaId = 1, RutaId = 2, ResolucionAntId = 3, GrupoBusId = 4, HoraSalida = TimeOnly.MinValue };
+    private static ActualizarFrecuenciaDto EditarDto() => new() { CooperativaId = 1, RutaId = 2, ResolucionAntId = 3, GrupoBusId = 4, HoraSalida = TimeOnly.MinValue, Activa = false };
 
     [Fact]
     public async Task OperacionesPreservanMedianocheFiltrosFalseYToken()

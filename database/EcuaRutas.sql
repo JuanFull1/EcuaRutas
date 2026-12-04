@@ -70,8 +70,15 @@ CREATE TABLE tipos_asiento (
     id BIGSERIAL PRIMARY KEY,
     cooperativa_id BIGINT REFERENCES cooperativas(id) ON DELETE CASCADE,
     nombre VARCHAR(80) NOT NULL,
-    recargo_porcentaje NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK (recargo_porcentaje >= 0),
+    recargo_porcentaje NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK (recargo_porcentaje BETWEEN -100 AND 100),
     activo BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- Tipos de asiento que una cooperativa no vende temporalmente.
+CREATE TABLE tipos_asiento_deshabilitados (
+    cooperativa_id BIGINT NOT NULL REFERENCES cooperativas(id) ON DELETE CASCADE,
+    tipo_asiento_id BIGINT NOT NULL REFERENCES tipos_asiento(id) ON DELETE CASCADE,
+    PRIMARY KEY (cooperativa_id, tipo_asiento_id)
 );
 
 CREATE TABLE plantillas_bus (
@@ -183,6 +190,7 @@ CREATE TABLE frecuencias (
     cooperativa_id BIGINT NOT NULL REFERENCES cooperativas(id),
     ruta_id BIGINT NOT NULL REFERENCES rutas(id),
     resolucion_ant_id BIGINT NOT NULL REFERENCES resoluciones_ant(id),
+    grupo_bus_id BIGINT REFERENCES grupos_buses(id),
     codigo VARCHAR(50),
     hora_salida TIME NOT NULL,
     activa BOOLEAN NOT NULL DEFAULT TRUE,
@@ -676,7 +684,7 @@ CHECK (estado IN (
     'PROCESANDO',
     'ENVIADO',
     'ERROR'
-))
+)),
 
     creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     enviado_en TIMESTAMPTZ
@@ -715,4 +723,4 @@ INSERT INTO roles (codigo, nombre) VALUES
 INSERT INTO tipos_asiento (cooperativa_id, nombre, recargo_porcentaje) VALUES
     (NULL, 'NORMAL', 0),
     (NULL, 'VIP', 15),
-    (NULL, 'PREFERENCIAL', 0);
+    (NULL, 'PREFERENCIAL', -50);

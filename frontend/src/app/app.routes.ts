@@ -140,6 +140,13 @@ export const routes: Routes = [
       },
 
       {
+        path: 'oficinistas',
+        loadComponent: () =>
+          import('./cooperativas/oficinistas/oficinistas-cooperativa')
+            .then(m => m.OficinistasCooperativa)
+      },
+
+      {
         path: 'buses/nuevo',
 
         loadComponent: () =>
@@ -534,6 +541,56 @@ export const routes: Routes = [
       },
 
       {
+        path: 'viajes',
+
+        loadComponent: () =>
+          import(
+            './personal-bus/pages/mis-viajes/mis-viajes'
+          )
+            .then(
+              m => m.MisViajes
+            )
+      },
+
+      {
+        path: 'viajes/:id',
+
+        loadComponent: () =>
+          import(
+            './personal-bus/pages/viaje-detalle/viaje-detalle'
+          )
+            .then(
+              m => m.ViajeDetalle
+            )
+      },
+
+      {
+        path: 'validar',
+
+        data: { modo: 'validar' },
+
+        loadComponent: () =>
+          import(
+            './personal-bus/pages/mis-viajes/mis-viajes'
+          )
+            .then(
+              m => m.MisViajes
+            )
+      },
+
+      {
+        path: 'historial',
+
+        loadComponent: () =>
+          import(
+            './personal-bus/pages/historial/historial-chofer'
+          )
+            .then(
+              m => m.HistorialChofer
+            )
+      },
+
+      {
         path: '',
         pathMatch: 'full',
         redirectTo: 'inicio'
@@ -543,9 +600,28 @@ export const routes: Routes = [
   },
 
   {
+    path: 'registro',
+
+    loadComponent: () =>
+      import(
+        './auth/registro/registro'
+      )
+        .then(
+          m => m.Registro
+        )
+  },
+
+  {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+
+    loadComponent: () =>
+      import(
+        './portal/portal'
+      )
+        .then(
+          m => m.Portal
+        )
   },
 
   {

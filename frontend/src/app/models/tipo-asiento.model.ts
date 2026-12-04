@@ -4,6 +4,8 @@ export interface TipoAsiento {
   nombre: string;
   recargoPorcentaje: number;
   activo: boolean;
+  /** Falso si la cooperativa lo deshabilitó para la venta. */
+  habilitado?: boolean;
 }
 
 export interface CrearTipoAsientoRequest {

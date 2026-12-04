@@ -22,7 +22,8 @@ public class DisponibilidadController : ControllerBase
     public async Task<IActionResult> Consultar(
         [FromQuery] long viajeId,
         [FromQuery] long origenRutaParadaId,
-        [FromQuery] long destinoRutaParadaId)
+        [FromQuery] long destinoRutaParadaId,
+        [FromQuery] bool incluirOcupados = false)
     {
         if (viajeId <= 0)
         {
@@ -46,7 +47,8 @@ public class DisponibilidadController : ControllerBase
         var resultado = await _service.ConsultarAsync(
             viajeId,
             origenRutaParadaId,
-            destinoRutaParadaId);
+            destinoRutaParadaId,
+            incluirOcupados);
 
         if (resultado == null)
         {

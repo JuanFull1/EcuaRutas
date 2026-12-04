@@ -111,11 +111,16 @@ public class BusesController : ControllerBase
         if (denegado is not null)
             return denegado;
 
-        var dadoDeBaja = await _servicio.DarDeBajaAsync(id, ct);
-        if (!dadoDeBaja)
-            return NotFound();
-
-        return NoContent();
+        try
+        {
+            var dadoDeBaja = await _servicio.DarDeBajaAsync(id, ct);
+            if (!dadoDeBaja) return NotFound();
+            return NoContent();
+        }
+        catch (ConflictoException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
     }
 
     // Devuelve 403 si un usuario que no es ADMIN intenta operar sobre otra cooperativa.

@@ -1,3 +1,5 @@
+import type { MarcaCooperativa } from '../models/marca-cooperativa.model';
+
 import {
   HttpClient,
   HttpParams
@@ -135,6 +137,10 @@ export class CooperativasService {
         activa
       }
     );
+  }
+
+  obtenerMiMarca(): Observable<MarcaCooperativa> {
+    return this.http.get<MarcaCooperativa>(`${this.url}/mi-marca`);
   }
 
   obtenerMiCooperativa():

@@ -1,3 +1,4 @@
+import { rucEcuadorValidador, contrasenaSeguraValidador } from '../../shared/validaciones/validaciones-ecuarutas';
 import {
   CommonModule
 } from '@angular/common';
@@ -98,7 +99,9 @@ export class CooperativasAdmin
       ruc: [
         '',
         [
-          Validators.maxLength(20)
+          Validators.maxLength(13),
+          Validators.pattern(/^[0-9]{13}$/),
+          rucEcuadorValidador
         ]
       ],
 
@@ -145,7 +148,8 @@ export class CooperativasAdmin
         [
           Validators.required,
           Validators.minLength(8),
-          Validators.maxLength(100)
+          Validators.maxLength(100),
+          contrasenaSeguraValidador
         ]
       ],
 

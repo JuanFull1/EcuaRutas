@@ -21,6 +21,9 @@ public interface IPlantillaService
     // Devuelve false si no existe.
     Task<bool> DesactivarTipoAsientoAsync(long id, CancellationToken ct = default);
 
+    Task<bool> CambiarDisponibilidadTipoAsync(
+        long tipoId, long cooperativaId, bool habilitado, CancellationToken ct = default);
+
     // Plantillas de bus
     Task<IReadOnlyList<PlantillaBusDto>> ListarAsync(
         long? cooperativaId = null, CancellationToken ct = default);

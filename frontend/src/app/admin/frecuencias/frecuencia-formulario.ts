@@ -2,6 +2,7 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, OnChanges, OnInit, in
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { CooperativaResumen } from '../../models/admin-usuario.model';
+import { GrupoBus } from '../../models/grupo-bus.model';
 import { RutaDto } from '../rutas/ruta.model';
 import { ResolucionAntDto } from '../resoluciones-ant/resolucion-ant.model';
 import { ActualizarFrecuenciaDto, CrearFrecuenciaDto, FrecuenciaDto, cambiaEstructura, horaParaApi } from './frecuencia.model';
@@ -25,6 +26,8 @@ export class FrecuenciaFormulario implements OnInit, OnChanges, AfterViewInit {
   readonly cooperativas = input<readonly CooperativaResumen[]>([]);
   readonly rutas = input<readonly RutaDto[]>([]);
   readonly resoluciones = input<readonly ResolucionAntDto[]>([]);
+  /** Grupos de la cooperativa. Nulo cuando la sesión no tiene cooperativa. */
+  readonly grupos = input<readonly GrupoBus[] | null>(null);
   readonly cargandoCatalogos = input(false);
   readonly erroresCatalogos = input<readonly string[]>([]);
   readonly autorizado = input(false);
@@ -38,6 +41,7 @@ export class FrecuenciaFormulario implements OnInit, OnChanges, AfterViewInit {
     cooperativaId: this.fb.control<number | null>(null, [Validators.required, idPositivo]),
     rutaId: this.fb.control<number | null>(null, [Validators.required, idPositivo]),
     resolucionAntId: this.fb.control<number | null>(null, [Validators.required, idPositivo]),
+    grupoBusId: this.fb.control<number | null>(null),
     codigo: this.fb.control<string | null>(null, Validators.maxLength(50)),
     horaSalida: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/^(?:[01]\d|2[0-3]):[0-5]\d$/)])
   }, { validators: grupo => this.validarReferencias(grupo) });
@@ -45,10 +49,21 @@ export class FrecuenciaFormulario implements OnInit, OnChanges, AfterViewInit {
   ngOnInit(): void {
     const actual = this.frecuencia();
     if (actual) this.form.reset({ cooperativaId: actual.cooperativaId, rutaId: actual.rutaId,
-      resolucionAntId: actual.resolucionAntId, codigo: actual.codigo, horaSalida: actual.horaSalida.slice(0, 5) });
+      resolucionAntId: actual.resolucionAntId, grupoBusId: actual.grupoBusId ?? null,
+      codigo: actual.codigo, horaSalida: actual.horaSalida.slice(0, 5) });
     this.form.controls.cooperativaId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.sincronizarResolucion());
   }
-  ngOnChanges(): void { this.form.updateValueAndValidity(); }
+  ngOnChanges(): void {
+    // El grupo es obligatorio cuando hay catálogo de grupos.
+    const grupo = this.form.controls.grupoBusId;
+    grupo.setValidators(this.grupos() ? Validators.required : null);
+    grupo.updateValueAndValidity({ emitEvent: false });
+    this.form.updateValueAndValidity();
+  }
+
+  gruposDisponibles(): readonly GrupoBus[] {
+    return (this.grupos() ?? []).filter(g => g.activo || g.id === this.frecuencia()?.grupoBusId);
+  }
   ngAfterViewInit(): void { this.codigoInput()?.nativeElement.focus(); }
 
   existeCooperativa(id: number): boolean { return this.cooperativas().some(c => c.id === id); }
@@ -104,7 +119,8 @@ export class FrecuenciaFormulario implements OnInit, OnChanges, AfterViewInit {
     if (valor.cooperativaId === null || valor.rutaId === null || valor.resolucionAntId === null) return;
     const actual = this.frecuencia();
     const datos: CrearFrecuenciaDto = { cooperativaId: valor.cooperativaId, rutaId: valor.rutaId,
-      resolucionAntId: valor.resolucionAntId, codigo: valor.codigo, horaSalida: horaParaApi(valor.horaSalida, actual) };
+      resolucionAntId: valor.resolucionAntId, codigo: valor.codigo, horaSalida: horaParaApi(valor.horaSalida, actual),
+      ...(valor.grupoBusId !== null && { grupoBusId: valor.grupoBusId }) };
     if (this.erroresCatalogos().length && (!actual || cambiaEstructura(actual, datos))) return;
     this.guardarFrecuencia.emit(actual ? { modo: 'editar', id: actual.id, datos: { ...datos, activa: actual.activa } }
       : { modo: 'crear', datos });
