@@ -183,6 +183,7 @@ CREATE TABLE frecuencias (
     cooperativa_id BIGINT NOT NULL REFERENCES cooperativas(id),
     ruta_id BIGINT NOT NULL REFERENCES rutas(id),
     resolucion_ant_id BIGINT NOT NULL REFERENCES resoluciones_ant(id),
+    grupo_bus_id BIGINT REFERENCES grupos_buses(id),
     codigo VARCHAR(50),
     hora_salida TIME NOT NULL,
     activa BOOLEAN NOT NULL DEFAULT TRUE,
