@@ -15,6 +15,9 @@ public interface IViajeService
     Task<ViajeDto> ActualizarEstadoAsync(
         long id, ActualizarEstadoViajeDto dto, long? cooperativaContexto, CancellationToken ct = default);
 
+    Task<IReadOnlyList<UsuarioBusDto>> ListarUsuariosBusAsync(
+        long? cooperativaContexto, CancellationToken ct = default);
+
     Task<ViajeDto> ReasignarUsuarioBusAsync(
         long id, ReasignarUsuarioBusDto dto, long? cooperativaContexto, CancellationToken ct = default);
 

@@ -10,4 +10,5 @@ public record ViajeAsignadoDto(
     string Placa,
     long FrecuenciaId,
     string Origen,
-    string Destino);
+    string Destino,
+    string? FrecuenciaCodigo);

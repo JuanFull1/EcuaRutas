@@ -1,0 +1,52 @@
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">Historial de viajes y frecuencias</h1>
+    <select class="form-select form-select-sm w-auto" aria-label="Filtrar por estado"
+            [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)">
+      <option value="">Todos los estados</option>
+      <option value="PROGRAMADO">PROGRAMADO</option>
+      <option value="ABIERTO">ABIERTO</option>
+      <option value="EN_CURSO">EN_CURSO</option>
+      <option value="FINALIZADO">FINALIZADO</option>
+      <option value="CANCELADO">CANCELADO</option>
+    </select>
+  </div>
+
+  @if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Salida</th><th>Ruta</th><th>Frecuencia</th><th>Bus</th><th>Estado</th>
+            <th class="text-center">Abordaron</th><th class="text-center">No abordaron</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (cargando()) {
+            <tr><td colspan="8" class="text-center py-4">Cargando...</td></tr>
+          } @else if (filtrados().length === 0) {
+            <tr><td colspan="8" class="text-center text-secondary py-4">No hay viajes para mostrar.</td></tr>
+          }
+          @for (v of filtrados(); track v.viajeId) {
+            <tr>
+              <td>{{ v.salidaProgramada | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ v.origen }} → {{ v.destino }}</td>
+              <td>{{ v.frecuenciaCodigo || v.frecuenciaId }} ({{ v.horaSalida.slice(0, 5) }})</td>
+              <td>{{ v.numeroInterno }} · {{ v.placa }}</td>
+              <td><span class="badge text-bg-secondary">{{ v.estado }}</span></td>
+              <td class="text-center">{{ v.totalAbordados }}</td>
+              <td class="text-center">{{ v.totalNoPresentados }}</td>
+              <td>
+                <a [routerLink]="['/personal-bus/viajes', v.viajeId]" class="btn btn-sm btn-outline-primary">
+                  Ver
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
