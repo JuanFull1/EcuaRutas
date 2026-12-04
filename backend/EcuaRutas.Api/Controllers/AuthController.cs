@@ -3,6 +3,7 @@ using EcuaRutas.Api.DTOs.Auth;
 using EcuaRutas.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EcuaRutas.Api.Controllers;
 
@@ -37,6 +38,31 @@ public class AuthController : ControllerBase
         }
 
         return Ok(resultado);
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting("registro")]
+    [HttpPost("registro")]
+    public async Task<IActionResult> Registro(
+        [FromBody] RegistroClienteRequest request,
+        CancellationToken ct)
+    {
+        try
+        {
+            await _authService.RegistrarClienteAsync(request, ct);
+
+            return Created(
+                string.Empty,
+                new { mensaje = "Cuenta creada. Ya puedes iniciar sesión." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
     }
 
     [Authorize]

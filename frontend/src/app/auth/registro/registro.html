@@ -1,0 +1,82 @@
+<div class="login-page d-flex align-items-center justify-content-center">
+  <div class="container">
+    <div class="login-container shadow-lg mx-auto bg-white" style="max-width: 560px;">
+      <div class="login-form">
+
+        <h2 class="fw-bold mb-2">Crear cuenta</h2>
+        <p class="text-secondary mb-4">
+          Regístrate para comprar tus pasajes. Es gratis y tarda un minuto.
+        </p>
+
+        <div *ngIf="error" class="alert alert-danger" role="alert" aria-live="polite">
+          <i class="bi bi-exclamation-circle me-2"></i>{{ error }}
+        </div>
+
+        <form [formGroup]="formulario" (ngSubmit)="registrar()">
+
+            <div class="mb-3">
+              <label for="cedula" class="form-label fw-semibold">Cédula</label>
+              <input id="cedula" type="text" class="form-control" formControlName="cedula"
+                     placeholder="10 dígitos" autocomplete="off" inputmode="numeric" maxlength="10">
+              <div *ngIf="formulario.controls.cedula.touched && formulario.controls.cedula.invalid"
+                   class="text-danger small mt-1">Ingresa una cédula de 10 dígitos.</div>
+            </div>
+            <div class="mb-3">
+              <label for="nombres" class="form-label fw-semibold">Nombres</label>
+              <input id="nombres" type="text" class="form-control" formControlName="nombres"
+                     placeholder="Tus nombres" autocomplete="given-name">
+              <div *ngIf="formulario.controls.nombres.touched && formulario.controls.nombres.invalid"
+                   class="text-danger small mt-1">Los nombres son obligatorios.</div>
+            </div>
+            <div class="mb-3">
+              <label for="apellidos" class="form-label fw-semibold">Apellidos</label>
+              <input id="apellidos" type="text" class="form-control" formControlName="apellidos"
+                     placeholder="Tus apellidos" autocomplete="family-name">
+              <div *ngIf="formulario.controls.apellidos.touched && formulario.controls.apellidos.invalid"
+                   class="text-danger small mt-1">Los apellidos son obligatorios.</div>
+            </div>
+            <div class="mb-3">
+              <label for="correo" class="form-label fw-semibold">Correo electrónico</label>
+              <input id="correo" type="email" class="form-control" formControlName="correo"
+                     placeholder="usuario@correo.com" autocomplete="email">
+              <div *ngIf="formulario.controls.correo.touched && formulario.controls.correo.invalid"
+                   class="text-danger small mt-1">Ingresa un correo válido.</div>
+            </div>
+            <div class="mb-3">
+              <label for="telefono" class="form-label fw-semibold">Teléfono (opcional)</label>
+              <input id="telefono" type="tel" class="form-control" formControlName="telefono"
+                     placeholder="Solo números" autocomplete="tel" inputmode="numeric">
+              <div *ngIf="formulario.controls.telefono.touched && formulario.controls.telefono.invalid"
+                   class="text-danger small mt-1">Usa solo números (7 a 15 dígitos).</div>
+            </div>
+            <div class="mb-3">
+              <label for="password" class="form-label fw-semibold">Contraseña</label>
+              <input id="password" type="password" class="form-control" formControlName="password"
+                     placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+              <div *ngIf="formulario.controls.password.touched && formulario.controls.password.invalid"
+                   class="text-danger small mt-1">Mínimo 8 caracteres, con letras y números.</div>
+            </div>
+            <div class="mb-4">
+              <label for="confirmar" class="form-label fw-semibold">Confirmar contraseña</label>
+              <input id="confirmar" type="password" class="form-control" formControlName="confirmar"
+                     placeholder="Repite la contraseña" autocomplete="new-password">
+              <div *ngIf="formulario.controls.confirmar.touched && formulario.hasError('noCoinciden')"
+                   class="text-danger small mt-1">Las contraseñas no coinciden.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2" [disabled]="cargando">
+              <span *ngIf="cargando" class="spinner-border spinner-border-sm me-2"></span>
+              {{ cargando ? 'Creando cuenta...' : 'Crear cuenta' }}
+            </button>
+
+        </form>
+
+        <p class="text-center mt-4 mb-0">
+          ¿Ya tienes cuenta?
+          <a routerLink="/login" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Inicia sesión</a>
+        </p>
+
+      </div>
+    </div>
+  </div>
+</div>

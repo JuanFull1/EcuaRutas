@@ -6,7 +6,11 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink
+} from '@angular/router';
 
 import { AuthService } from '../../services/auth.service';
 
@@ -15,7 +19,8 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [
     CommonModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    RouterLink
   ],
   templateUrl: './login.html',
   styleUrl: './login.css'
@@ -31,7 +36,8 @@ export class Login {
   constructor(
     private readonly formBuilder: FormBuilder,
     private readonly authService: AuthService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly route: ActivatedRoute
   ) {
     this.formulario =
       this.formBuilder.nonNullable.group({
@@ -84,10 +90,18 @@ export class Login {
 
           this.cargando = false;
 
+          // Si venía de una compra pendiente, vuelve a ella (solo rutas internas de cliente).
+          const returnUrl =
+            this.route.snapshot.queryParamMap.get('returnUrl');
+
           const ruta =
-            this.authService.obtenerRutaInicio(
-              respuesta.usuario.rol
-            );
+            respuesta.usuario.rol === 'CLIENTE' &&
+            returnUrl &&
+            returnUrl.startsWith('/cliente')
+              ? returnUrl
+              : this.authService.obtenerRutaInicio(
+                  respuesta.usuario.rol
+                );
 
           this.router.navigateByUrl(ruta);
         },
@@ -113,6 +127,11 @@ export class Login {
             'Ocurrió un error al iniciar sesión.';
         }
       });
+  }
+
+  get returnUrl(): string | null {
+    const url = this.route.snapshot.queryParamMap.get('returnUrl');
+    return url && url.startsWith('/cliente') ? url : null;
   }
 
   alternarPassword(): void {
