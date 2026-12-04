@@ -1,0 +1,40 @@
+[CAMBIO] ECR-GEN-0004 - Fotos ilustrativas de destinos Ecuador
+Estas fotografias ilustran lugares; no representan salidas reales ni cooperativas.
+Las tarjetas solo orientan al visitante al buscador que consulta informacion real.
+
+Fuentes CC0 1.0, Wikimedia Commons (consultadas 2026-12-03):
+banos.jpg: https://commons.wikimedia.org/wiki/File:Banos_waterfall.jpg
+quito.jpg: https://commons.wikimedia.org/wiki/File:Quito_banner_Virgen_de_Quito.jpg
+cuenca.jpg: https://commons.wikimedia.org/wiki/File:Vista_panor%C3%A1mica_del_centro_hist%C3%B3rico_de_Cuenca_%28Ecuador%29.jpg
+Licencia CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Si alguna foto no se pudo descargar, la interfaz conserva un fondo alternativo.
+No se utilizan logos ficticios de cooperativas.
+
+
+[CAMBIO] ECR-GEN-0004 - V2. Creditos de las fotografias adicionales.
+Las fotografias son de paisajes y lugares; NO representan cooperativas, buses o viajes reales.
+El portal solo publica cooperativas, fechas y precios obtenidos de la API publica.
+Los encuadres se adaptan visualmente mediante CSS; se conservan los archivos originales.
+
+chimborazo.jpg - Panamericana Chimborazo Ecuador 1575.jpg
+Autor: Arabsalam. Licencia: CC BY-SA 4.0.
+Fuente: https://commons.wikimedia.org/wiki/File:Panamericana_Chimborazo_Ecuador_1575.jpg
+Licencia: https://creativecommons.org/licenses/by-sa/4.0/
+
+ambato.jpg - Vista aérea de Ambato - Ecuador.jpg
+Autor: Chiqap82. Licencia: CC0 1.0.
+Fuente: https://commons.wikimedia.org/wiki/File:Vista_a%C3%A9rea_de_Ambato_-_Ecuador.jpg
+Licencia: https://creativecommons.org/publicdomain/zero/1.0/
+
+riobamba.jpg - Riobamba - Ecuador.jpg
+Autor: Chiqap82. Licencia: CC0 1.0.
+Fuente: https://commons.wikimedia.org/wiki/File:Riobamba_-_Ecuador.jpg
+Licencia: https://creativecommons.org/publicdomain/zero/1.0/
+
+guayaquil.jpg - Guayaquil Malecón Ecuador 1336.jpg
+Autor: Arabsalam. Licencia: CC BY-SA 4.0.
+Fuente: https://commons.wikimedia.org/wiki/File:Guayaquil_Malec%C3%B3n_Ecuador_1336.jpg
+Licencia: https://creativecommons.org/licenses/by-sa/4.0/
+
+Si alguna foto no se descarga, el CSS muestra un fondo alternativo.

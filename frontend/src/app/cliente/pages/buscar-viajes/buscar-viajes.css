@@ -119,3 +119,10 @@
   }
 
 }
+/* [CAMBIO] ECR-GEN-0004 - solo presentacion de resultados de busqueda. */
+.viaje-card { border:1px solid #e1eaf4 !important; border-radius:17px; overflow:hidden; box-shadow:0 6px 20px #1a3d6410 !important; }
+.viaje-card:hover { box-shadow:0 14px 26px #1a3d6418 !important; }
+.viaje-card .card-body { padding:22px; }
+.viaje-card .h5.fw-bold { color:#123a64; }
+.viaje-card .btn-primary { border-radius:11px; font-weight:740; padding:10px 17px; }
+@media(max-width:575.98px) { .viaje-card .card-body { padding:16px; } .viaje-card .btn-primary { width:100%; } }
