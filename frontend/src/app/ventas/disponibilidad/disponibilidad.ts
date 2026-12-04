@@ -6,7 +6,7 @@ import {
   inject,
   viewChild
 } from '@angular/core';
-
+//cambios de la disponibilidad de asientos
 import {
   CommonModule,
   DatePipe,
