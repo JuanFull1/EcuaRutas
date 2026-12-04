@@ -34,5 +34,7 @@ public class ViajeClienteDto
     public decimal PrecioBase { get; set; }
 
     public string Cooperativa { get; set; } = string.Empty;
+
+    public bool EsDestacada { get; set; }
 }
 

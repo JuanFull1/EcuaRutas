@@ -28,6 +28,10 @@ import {
   ReservaClienteResponse
 } from '../../services/cliente-api.service';
 
+import { FrecuenciaDestacada } from '../../../services/publicidad.service';
+import { BannerViaje } from '../../components/banner-viaje';
+import { RutasDestacadas } from '../../components/rutas-destacadas';
+
 import {
   AsientoMapa,
   MapaAsientos,
@@ -43,7 +47,9 @@ import {
     RouterLink,
     DatePipe,
     DecimalPipe,
-    MapaAsientos
+    MapaAsientos,
+    BannerViaje,
+    RutasDestacadas
   ],
   templateUrl: './buscar-viajes.html',
   styleUrl: './buscar-viajes.css'
@@ -260,6 +266,21 @@ export class BuscarViajes implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  // Al tocar una ruta destacada se llenan origen, destino y fecha y se busca.
+  usarRutaDestacada(ruta: FrecuenciaDestacada): void {
+
+    this.origenLugarId = ruta.origenLugarId;
+    this.destinoLugarId = ruta.destinoLugarId;
+
+    this.fecha =
+      new Date(ruta.proximaSalida).toLocaleDateString(
+        'en-CA',
+        { timeZone: 'America/Guayaquil' }
+      );
+
+    this.buscarViajes();
   }
 
   get cooperativasDisponibles(): string[] {

@@ -157,6 +157,9 @@ public class CooperativasService
                         Activa =
                             c.Activa,
 
+                        CuposPublicidad =
+                            c.CuposPublicidad,
+
                         CantidadUsuarios =
                             c.Usuarios.Count,
 
@@ -218,6 +221,9 @@ public class CooperativasService
 
                         Activa =
                             c.Activa,
+
+                        CuposPublicidad =
+                            c.CuposPublicidad,
 
                         CantidadUsuarios =
                             c.Usuarios.Count,
@@ -476,6 +482,29 @@ public class CooperativasService
 
         cooperativa.Ruc =
             ruc;
+
+        if (request.CuposPublicidad.HasValue)
+        {
+            var usados =
+                await _context
+                    .Frecuencias
+                    .CountAsync(
+                        f =>
+                            f.CooperativaId == id &&
+                            f.Destacada
+                    );
+
+            if (request.CuposPublicidad.Value < usados)
+            {
+                throw new InvalidOperationException(
+                    $"La cooperativa tiene {usados} frecuencias destacadas. " +
+                    "Pídele que desmarque antes de reducir los cupos."
+                );
+            }
+
+            cooperativa.CuposPublicidad =
+                (short)request.CuposPublicidad.Value;
+        }
 
         await _context
             .SaveChangesAsync();
@@ -945,6 +974,9 @@ public class CooperativasService
 
             Activa =
                 cooperativa.Activa,
+
+            CuposPublicidad =
+                cooperativa.CuposPublicidad,
 
             CantidadUsuarios =
                 cantidadUsuarios,

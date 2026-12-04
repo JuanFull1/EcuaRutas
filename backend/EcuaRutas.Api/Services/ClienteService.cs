@@ -115,8 +115,28 @@ public class ClienteService
                 "de asientos por viaje.");
         }
 
-        return resultado
-            .OrderBy(v => v.SalidaProgramada)
+        var lista = resultado.ToList();
+
+        // Publicidad: las frecuencias destacadas (y activas) salen primero.
+        var frecuenciaIds = lista
+            .Select(v => v.FrecuenciaId)
+            .Distinct()
+            .ToList();
+
+        var destacadas = await _context.Frecuencias
+            .AsNoTracking()
+            .Where(f => frecuenciaIds.Contains(f.Id) && f.Destacada && f.Activa)
+            .Select(f => f.Id)
+            .ToListAsync();
+
+        foreach (var viaje in lista)
+        {
+            viaje.EsDestacada = destacadas.Contains(viaje.FrecuenciaId);
+        }
+
+        return lista
+            .OrderByDescending(v => v.EsDestacada)
+            .ThenBy(v => v.SalidaProgramada)
             .ThenBy(v => v.PrecioBase)
             .ToList();
     }

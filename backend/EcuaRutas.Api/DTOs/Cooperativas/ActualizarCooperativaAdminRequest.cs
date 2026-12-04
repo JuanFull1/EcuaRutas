@@ -20,4 +20,12 @@ public class ActualizarCooperativaAdminRequest
     )]
     [RucEcuatoriano]
     public string? Ruc { get; set; }
+
+    // Frecuencias que la cooperativa puede destacar. Omitir para no cambiarlo.
+    [Range(
+        0,
+        1000,
+        ErrorMessage = "Los cupos publicitarios deben estar entre 0 y 1000."
+    )]
+    public int? CuposPublicidad { get; set; }
 }

@@ -267,6 +267,42 @@ public class FrecuenciaServiceTests
     }
 
     [Fact]
+    public async Task DesactivarPorActualizacionLiberaElCupoPublicitario()
+    {
+        await using var db = new ContextoSimulado(); var fila = Fila(1); fila.Destacada = true; db.Filas.Add(fila);
+        Assert.False((await Servicio(db).ActualizarAsync(1, Actualizacion()))!.Activa);
+        Assert.False(Assert.Single(db.Filas).Destacada);
+    }
+
+    [Fact]
+    public async Task ReactivarNoRestauraLaMarcaDestacada()
+    {
+        await using var db = new ContextoSimulado(); var fila = Fila(1, activa: false); fila.Destacada = true; db.Filas.Add(fila);
+        var dto = Actualizacion(); dto.Activa = true;
+        Assert.True((await Servicio(db).ActualizarAsync(1, dto))!.Activa);
+        Assert.False(Assert.Single(db.Filas).Destacada);
+    }
+
+    [Fact]
+    public async Task ActualizarUnaFrecuenciaQueSigueActivaConservaLaMarcaDestacada()
+    {
+        await using var db = new ContextoSimulado(); var fila = Fila(1); fila.Destacada = true; db.Filas.Add(fila);
+        var dto = Actualizacion(); dto.Activa = true;
+        Assert.True((await Servicio(db).ActualizarAsync(1, dto))!.Activa);
+        Assert.True(Assert.Single(db.Filas).Destacada);
+    }
+
+    [Fact]
+    public async Task BajaLogicaLiberaElCupoPublicitario()
+    {
+        await using var db = new ContextoSimulado(); var fila = Fila(1); fila.Destacada = true; db.Filas.Add(fila);
+        Assert.True(await Servicio(db).DarDeBajaAsync(1));
+        var guardada = Assert.Single(db.Filas);
+        Assert.False(guardada.Activa);
+        Assert.False(guardada.Destacada);
+    }
+
+    [Fact]
     public async Task ActualizarInexistenteDevuelveNull()
     {
         await using var db = new ContextoSimulado();
@@ -490,7 +526,8 @@ public class FrecuenciaServiceTests
                         {
                             ["id"] = f.Id, ["cooperativa_id"] = f.CooperativaId, ["ruta_id"] = f.RutaId,
                             ["resolucion_ant_id"] = f.ResolucionAntId, ["codigo"] = f.Codigo,
-                            ["hora_salida"] = f.HoraSalida, ["activa"] = f.Activa, ["grupo_bus_id"] = f.GrupoBusId
+                            ["hora_salida"] = f.HoraSalida, ["activa"] = f.Activa, ["destacada"] = f.Destacada,
+                            ["grupo_bus_id"] = f.GrupoBusId
                         });
                 }
                 else throw new InvalidOperationException($"Consulta no contemplada: {sql}");
@@ -498,7 +535,7 @@ public class FrecuenciaServiceTests
                 var columnas = Regex.Matches(cabecera, @"\b\w+\.(\w+)").Select(m => m.Groups[1].Value).ToArray();
                 Assert.NotEmpty(columnas);
                 foreach (var columna in columnas) tabla.Columns.Add(columna, columna switch
-                { "activa" => typeof(bool), "codigo" => typeof(string), "hora_salida" => typeof(TimeOnly), _ => typeof(long) });
+                { "activa" or "destacada" => typeof(bool), "codigo" => typeof(string), "hora_salida" => typeof(TimeOnly), _ => typeof(long) });
                 foreach (var fila in filas) tabla.Rows.Add(columnas.Select(columna => fila[columna] ?? DBNull.Value).ToArray());
             }
             return ValueTask.FromResult(InterceptionResult<DbDataReader>.SuppressWithResult(tabla.CreateDataReader()));
