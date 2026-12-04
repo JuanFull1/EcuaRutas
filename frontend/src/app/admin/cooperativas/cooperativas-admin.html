@@ -599,6 +599,7 @@
               maxlength="20"
               placeholder="RUC de la cooperativa"
             >
+              <div *ngIf="formulario.controls.ruc.touched && formulario.controls.ruc.hasError('rucEcuador')" class="text-danger small mt-1">Ingresa un RUC ecuatoriano valido de 13 digitos.</div>
 
           </div>
 
@@ -728,11 +729,12 @@
                   class="form-control"
                   formControlName="password"
                 >
+              <div *ngIf="formularioUsuario.controls.password.touched && formularioUsuario.controls.password.hasError('contrasenaSegura')" class="text-danger small mt-1">Mayuscula, minuscula, numero, simbolo y al menos 8 caracteres.</div>
 
                 <small
                   class="text-secondary"
                 >
-                  Mínimo 8 caracteres.
+                  Mínimo 8 caracteres, mayúscula, minúscula, número y símbolo.
                 </small>
 
               </div>
