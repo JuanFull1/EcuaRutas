@@ -1,25 +1,51 @@
-<div class="login-page d-flex align-items-center justify-content-center">
-  <div class="container">
-    <div class="login-container shadow-lg mx-auto bg-white" style="max-width: 560px;">
-      <div class="login-form">
+<!-- [CAMBIO] ECR-GEN-0001 | Registro responsivo. Conserva todos los controles y validaciones. -->
+<div class="er-reg-page">
+  <header class="er-reg-top">
+    <a class="er-reg-logo" routerLink="/" aria-label="Volver a EcuaRutas">
+      <span class="er-reg-logo-icon"><i class="bi bi-bus-front-fill" aria-hidden="true"></i></span>
+      <span>Ecua<span>Rutas</span></span>
+    </a>
+    <a class="er-reg-back" routerLink="/"><i class="bi bi-arrow-left" aria-hidden="true"></i> Explorar viajes</a>
+  </header>
 
-        <h2 class="fw-bold mb-2">Crear cuenta</h2>
-        <p class="text-secondary mb-4">
-          Regístrate para comprar tus pasajes. Es gratis y tarda un minuto.
-        </p>
+  <main class="er-reg-shell">
+    <aside class="er-reg-cover" aria-label="Paisajes del Ecuador">
+      <div class="er-reg-cover-content">
+        <span class="er-reg-kicker"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> VIAJA POR ECUADOR</span>
+        <h1>Tu próximo destino comienza aquí.</h1>
+        <p>Crea tu cuenta de cliente para reservar tus asientos y continuar tu viaje.</p>
+        <div class="er-reg-benefits">
+          <span><i class="bi bi-search" aria-hidden="true"></i> Encuentra rutas y horarios</span>
+          <span><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Selecciona tus asientos</span>
+          <span><i class="bi bi-ticket-perforated" aria-hidden="true"></i> Consulta tus boletos</span>
+        </div>
+      </div>
+      <a class="er-reg-photo-credit"
+         href="https://commons.wikimedia.org/wiki/File:Panamericana_Chimborazo_Ecuador_1575.jpg"
+         target="_blank" rel="noopener noreferrer">
 
-        <div *ngIf="error" class="alert alert-danger" role="alert" aria-live="polite">
-          <i class="bi bi-exclamation-circle me-2"></i>{{ error }}
+      </a>
+    </aside>
+
+    <section class="er-reg-form-side" aria-labelledby="er-reg-title">
+      <div class="er-reg-form-inner">
+        <span class="er-reg-eyebrow"><i class="bi bi-person-plus-fill" aria-hidden="true"></i> CUENTA DE CLIENTE</span>
+        <h2 id="er-reg-title">Crear cuenta</h2>
+        <p class="er-reg-intro">Regístrate para comprar tus pasajes. Es gratis y toma solo unos minutos.</p>
+
+        <div *ngIf="error" class="alert alert-danger er-reg-alert" role="alert" aria-live="polite">
+          <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>{{ error }}
         </div>
 
-        <form [formGroup]="formulario" (ngSubmit)="registrar()">
+        <div class="er-reg-form">
+<form [formGroup]="formulario" (ngSubmit)="registrar()">
 
             <div class="mb-3">
               <label for="cedula" class="form-label fw-semibold">Cédula</label>
               <input id="cedula" type="text" class="form-control" formControlName="cedula"
                      placeholder="10 dígitos" autocomplete="off" inputmode="numeric" maxlength="10">
               <div *ngIf="formulario.controls.cedula.touched && formulario.controls.cedula.invalid"
-                   class="text-danger small mt-1">Ingresa una cédula de 10 dígitos.</div>
+                   class="text-danger small mt-1">Ingresa una cédula ecuatoriana válida (10 dígitos y verificador).</div>
             </div>
             <div class="mb-3">
               <label for="nombres" class="form-label fw-semibold">Nombres</label>
@@ -54,7 +80,7 @@
               <input id="password" type="password" class="form-control" formControlName="password"
                      placeholder="Mínimo 8 caracteres" autocomplete="new-password">
               <div *ngIf="formulario.controls.password.touched && formulario.controls.password.invalid"
-                   class="text-danger small mt-1">Mínimo 8 caracteres, con letras y números.</div>
+                   class="text-danger small mt-1">Mínimo 8 caracteres: mayúscula, minúscula, número y símbolo, sin espacios.</div>
             </div>
             <div class="mb-4">
               <label for="confirmar" class="form-label fw-semibold">Confirmar contraseña</label>
@@ -70,13 +96,14 @@
             </button>
 
         </form>
+        </div>
 
-        <p class="text-center mt-4 mb-0">
+        <p class="er-reg-login-link">
           ¿Ya tienes cuenta?
           <a routerLink="/login" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null">Inicia sesión</a>
         </p>
-
+        <p class="er-reg-bottom-note"><i class="bi bi-shield-check" aria-hidden="true"></i> Tus datos se usarán para gestionar tu cuenta y tus compras.</p>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 </div>

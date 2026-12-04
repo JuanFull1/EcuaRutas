@@ -1,3 +1,4 @@
+using EcuaRutas.Api.Validaciones;
 using System.ComponentModel.DataAnnotations;
 
 namespace EcuaRutas.Api.DTOs.Cooperativas;
@@ -17,6 +18,7 @@ public class CrearCooperativaRequest
         20,
         ErrorMessage = "El RUC no puede superar los 20 caracteres."
     )]
+    [RucEcuatoriano]
     public string? Ruc { get; set; }
 
     [Required(
@@ -47,6 +49,7 @@ public class CrearCooperativaRequest
         150,
         ErrorMessage = "El correo no puede superar los 150 caracteres."
     )]
+    [CorreoValido]
     public string UsuarioCorreo { get; set; } = string.Empty;
 
     [Required(
@@ -60,6 +63,7 @@ public class CrearCooperativaRequest
         100,
         ErrorMessage = "La contraseña no puede superar los 100 caracteres."
     )]
+    [ContrasenaSegura]
     public string UsuarioPassword { get; set; } = string.Empty;
 
     [Required(
