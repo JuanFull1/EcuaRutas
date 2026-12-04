@@ -3,19 +3,14 @@ import { Routes } from '@angular/router';
 export const VIAJES_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'hojas-ruta' },
   {
-    path: 'hojas-ruta',
-    loadComponent: () =>
-      import('./pages/hojas-ruta-lista/hojas-ruta-lista').then(m => m.HojasRutaLista)
-  },
-  {
     path: 'hojas-ruta/nueva',
     loadComponent: () =>
-      import('./pages/hoja-ruta-formulario/hoja-ruta-formulario').then(m => m.HojaRutaFormulario)
+      import('./pages/hoja-ruta-manual/hoja-ruta-manual').then(m => m.HojaRutaManualPagina)
   },
   {
-    path: 'hojas-ruta/:id',
+    path: 'hojas-ruta',
     loadComponent: () =>
-      import('./pages/hoja-ruta-detalle/hoja-ruta-detalle').then(m => m.HojaRutaDetalleVista)
+      import('./pages/hoja-ruta-matriz/hoja-ruta-matriz').then(m => m.HojaRutaMatrizPagina)
   },
   {
     path: 'lista',
