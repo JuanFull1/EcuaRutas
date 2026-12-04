@@ -5,6 +5,7 @@ import {
 import {
   Component,
   computed,
+  effect,
   inject,
   signal
 } from '@angular/core';
@@ -18,6 +19,8 @@ import {
 import {
   AuthService
 } from '../../services/auth.service';
+
+import { MarcaCooperativaService } from '../../services/marca-cooperativa.service';
 
 
 interface MenuItem {
@@ -41,16 +44,27 @@ interface MenuItem {
 })
 export class Layout {
 
-  private readonly authService =
-    inject(AuthService);
+  private readonly authService = inject(AuthService);
+  readonly marca = inject(MarcaCooperativaService);
+  readonly logoFallido = signal(false);
 
 
   readonly menuAbierto =
     signal(false);
 
 
-  readonly usuario =
-    this.authService.usuarioActual;
+  readonly usuario = this.authService.usuarioActual;
+
+  constructor() {
+    effect(() => {
+      const usuario = this.usuario();
+      this.marca.activar(usuario?.rol === 'COOPERATIVA' ? usuario.cooperativaId : null);
+    });
+    effect(() => {
+      this.marca.logoUrl();
+      this.logoFallido.set(false);
+    });
+  }
 
 
   readonly subtituloPanel =

@@ -1,18 +1,23 @@
 <div class="container-fluid px-0">
 
-  <section
-    class="bg-white border rounded-4 p-4 mb-4"
-  >
+  <section class="bg-white border rounded-4 p-4 mb-4 resumen-marca">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <div class="resumen-logo">
+        <img
+          *ngIf="marca.logoUrl() && !logoFallido()"
+          [src]="marca.logoUrl()"
+          [alt]="'Logo de ' + marca.nombre()"
+          (error)="logoFallido.set(true)"
+        >
+        <i *ngIf="!marca.logoUrl() || logoFallido()" class="bi bi-bus-front-fill"></i>
+      </div>
+      <div>
+        <span class="badge text-bg-primary mb-2">Cooperativa</span>
+        <h1 class="h3 fw-bold mb-0">{{ marca.nombre() }}</h1>
+      </div>
+    </div>
 
-    <span
-      class="badge text-bg-primary mb-3"
-    >
-      Cooperativa
-    </span>
 
-    <h1 class="h3 fw-bold">
-      Panel de Cooperativa
-    </h1>
 
     <p class="text-secondary mb-0">
       Administra la operación y configuración

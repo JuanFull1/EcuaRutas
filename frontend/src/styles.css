@@ -243,3 +243,27 @@ textarea {
 .er-cartelera-vacio { display:flex; align-items:center; gap:9px; padding:18px; background:#fff; border-radius:12px; color:#64748b; }
 @media(max-width:990px) { .er-cartelera-grid { grid-template-columns:1fr; } }
 @media(max-width:575px) { .er-cartelera { padding:14px; margin:14px 0 0; } .er-cartelera-cabecera { align-items:flex-start; flex-direction:column; } .er-cartelera-viaje { align-items:flex-start; flex-direction:column; } .er-cartelera-accion { width:100%; flex-direction:row; align-items:center; justify-content:space-between; } .er-cartelera-accion button { white-space:normal; } }
+
+/* ECR-GEN-0007: esta marca solo se activa en el panel COOPERATIVA. */
+.app-shell.marca-cooperativa .page-content .btn-primary,
+.app-shell.marca-cooperativa .page-content .bg-primary,
+.app-shell.marca-cooperativa .page-content .text-bg-primary {
+  background-color: var(--coop-primario) !important;
+  border-color: var(--coop-primario) !important;
+  color: var(--coop-texto-primario) !important;
+}
+.app-shell.marca-cooperativa .page-content .btn-primary:hover {
+  filter: brightness(0.9);
+}
+.app-shell.marca-cooperativa .page-content .text-primary,
+.app-shell.marca-cooperativa .page-content .btn-outline-primary {
+  color: var(--coop-acento-legible) !important;
+}
+.app-shell.marca-cooperativa .page-content .btn-outline-primary,
+.app-shell.marca-cooperativa .page-content .border-primary {
+  border-color: var(--coop-acento-legible) !important;
+}
+.app-shell.marca-cooperativa .page-content .btn-outline-primary:hover {
+  color: var(--coop-texto-primario) !important;
+  background: var(--coop-primario) !important;
+}
