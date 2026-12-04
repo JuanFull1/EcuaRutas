@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Cooperativa } from '../models/cooperativa.model';
+import { MarcaCooperativa } from '../models/marca-cooperativa.model';
 import { CooperativasService } from './cooperativas.service';
 import { acentoLegible, colorCooperativa, textoLegible } from './colores-cooperativa';
 
@@ -7,7 +8,7 @@ import { acentoLegible, colorCooperativa, textoLegible } from './colores-coopera
 export class MarcaCooperativaService {
   private readonly api = inject(CooperativasService);
   private idActual: number | null = null;
-  private readonly datos = signal<Cooperativa | null>(null);
+  private readonly datos = signal<Cooperativa | MarcaCooperativa | null>(null);
 
   readonly nombre = computed(() => this.datos()?.nombre?.trim() || 'EcuaRutas');
   readonly logoUrl = computed(() => this.api.resolverLogoUrl(this.datos()?.logoUrl));
@@ -25,7 +26,7 @@ export class MarcaCooperativaService {
     this.datos.set(null);
     if (id === null) return;
 
-    this.api.obtenerMiCooperativa().subscribe({
+    this.api.obtenerMiMarca().subscribe({
       next: cooperativa => {
         if (this.idActual === id && cooperativa.id === id) {
           this.datos.set(cooperativa);
