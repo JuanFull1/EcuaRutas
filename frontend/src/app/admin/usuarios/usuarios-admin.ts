@@ -14,6 +14,7 @@ import {
 } from '@angular/forms';
 
 import { forkJoin } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 
 import {
   AdminRol,
@@ -43,6 +44,15 @@ export class UsuariosAdmin
 
   private readonly fb =
     inject(FormBuilder);
+
+  private readonly ruta = inject(ActivatedRoute);
+  cooperativaFiltroId: number | null = null;
+
+  private limitarPorCooperativa(usuarios: AdminUsuario[]): AdminUsuario[] {
+    return this.cooperativaFiltroId == null
+      ? usuarios
+      : usuarios.filter(u => u.cooperativaId === this.cooperativaFiltroId);
+  }
 
   private readonly cdr =
     inject(ChangeDetectorRef);
@@ -158,6 +168,8 @@ export class UsuariosAdmin
 
   ngOnInit(): void {
 
+    const id = Number(this.ruta.snapshot.queryParamMap.get('cooperativaId'));
+    this.cooperativaFiltroId = Number.isSafeInteger(id) && id > 0 ? id : null;
     this.cargarInicial();
 
   }
@@ -187,7 +199,7 @@ export class UsuariosAdmin
         next: resultado => {
 
           this.usuarios =
-            resultado.usuarios;
+            this.limitarPorCooperativa(resultado.usuarios);
 
           this.roles =
             resultado.roles;
@@ -265,7 +277,7 @@ export class UsuariosAdmin
         next: usuarios => {
 
           this.usuarios =
-            usuarios;
+            this.limitarPorCooperativa(usuarios);
 
           this.cargando = false;
 
@@ -330,7 +342,7 @@ export class UsuariosAdmin
 
       rolId: '',
 
-      cooperativaId: '',
+      cooperativaId: this.cooperativaFiltroId?.toString() ?? '',
 
       activo: true
 

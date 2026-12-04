@@ -97,9 +97,7 @@ export class CooperativasAdmin
 
       ruc: [
         '',
-        [
-          Validators.maxLength(20)
-        ]
+        [Validators.pattern(/^[0-9]{13}$/)]
       ]
 
     });
