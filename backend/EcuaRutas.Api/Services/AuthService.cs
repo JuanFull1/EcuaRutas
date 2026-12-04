@@ -1,3 +1,4 @@
+using EcuaRutas.Api.Validaciones;
 using EcuaRutas.Api.Data;
 using EcuaRutas.Api.DTOs.Auth;
 using EcuaRutas.Api.Models;
@@ -99,17 +100,14 @@ public class AuthService
             ? null
             : request.Telefono.Trim();
 
-        if (cedula.Length != 10 || !cedula.All(char.IsDigit))
-            throw new ArgumentException("Ingresa una cédula de 10 dígitos.");
+        if (!ReglasEntrada.Cedula(cedula))
+            throw new ArgumentException("La cédula ecuatoriana no es válida.");
 
         if (nombres.Length == 0 || apellidos.Length == 0)
             throw new ArgumentException("Ingresa tus nombres y apellidos.");
 
-        if (request.Password.Length < 8 ||
-            !request.Password.Any(char.IsLetter) ||
-            !request.Password.Any(char.IsDigit))
-            throw new ArgumentException(
-                "La contraseña debe tener al menos 8 caracteres, con letras y números.");
+        if (!ReglasEntrada.Contrasena(request.Password))
+            throw new ArgumentException("La contraseña requiere mayúscula, minúscula, número y carácter especial (mínimo 8), sin espacios.");
 
         if (await _context.Usuarios.AnyAsync(u => u.Correo.ToLower() == correo, ct))
             throw new InvalidOperationException("Ya existe una cuenta con ese correo.");

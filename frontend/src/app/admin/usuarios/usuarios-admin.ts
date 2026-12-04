@@ -1,3 +1,4 @@
+import { cedulaEcuadorValidador, telefonoValidador, contrasenaSeguraValidador } from '../../shared/validaciones/validaciones-ecuarutas';
 import { CommonModule } from '@angular/common';
 
 import {
@@ -97,7 +98,8 @@ export class UsuariosAdmin
 
       cedula: [
         '',
-        Validators.maxLength(20)
+        Validators.maxLength(20),
+          cedulaEcuadorValidador
       ],
 
       nombres: [
@@ -127,10 +129,11 @@ export class UsuariosAdmin
 
       telefono: [
         '',
-        Validators.maxLength(30)
+        Validators.maxLength(30),
+          telefonoValidador
       ],
 
-      password: [''],
+      password: ['', contrasenaSeguraValidador],
 
       rolId: [
         '',
@@ -151,7 +154,8 @@ export class UsuariosAdmin
         [
           Validators.required,
           Validators.minLength(8),
-          Validators.maxLength(100)
+          Validators.maxLength(100),
+          contrasenaSeguraValidador
         ]
       ],
 

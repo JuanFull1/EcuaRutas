@@ -461,6 +461,7 @@
               class="form-control"
               formControlName="cedula"
             >
+              <div *ngIf="formulario.controls.cedula.touched && formulario.controls.cedula.hasError('cedulaEcuador')" class="text-danger small mt-1">Ingresa una cedula ecuatoriana valida.</div>
 
           </div>
 
@@ -475,6 +476,7 @@
               class="form-control"
               formControlName="telefono"
             >
+              <div *ngIf="formulario.controls.telefono.touched && formulario.controls.telefono.hasError('telefono')" class="text-danger small mt-1">El telefono debe tener entre 7 y 15 digitos.</div>
 
           </div>
 
@@ -507,9 +509,10 @@
               formControlName="password"
               autocomplete="new-password"
             >
+              <div *ngIf="formulario.controls.password.touched && formulario.controls.password.hasError('contrasenaSegura')" class="text-danger small mt-1">Mayuscula, minuscula, numero, simbolo y al menos 8 caracteres.</div>
 
             <small class="text-secondary">
-              Mínimo 8 caracteres.
+              Mínimo 8 caracteres, mayúscula, minúscula, número y símbolo.
             </small>
 
           </div>
@@ -702,6 +705,7 @@
             formControlName="nuevaPassword"
             autocomplete="new-password"
           >
+              <div *ngIf="formularioPassword.controls.nuevaPassword.touched && formularioPassword.controls.nuevaPassword.hasError('contrasenaSegura')" class="text-danger small mt-1">Mayuscula, minuscula, numero, simbolo y al menos 8 caracteres.</div>
 
         </div>
 
