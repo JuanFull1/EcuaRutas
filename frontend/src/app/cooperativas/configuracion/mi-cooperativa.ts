@@ -1,5 +1,6 @@
 import { MarcaCooperativaService } from '../../services/marca-cooperativa.service';
 import { textoLegible } from '../../services/colores-cooperativa';
+import { telefonoValidador } from '../../shared/validaciones/validaciones-ecuarutas';
 import {
   CommonModule
 } from '@angular/common';
@@ -103,10 +104,8 @@ export class MiCooperativa
       ],
 
       ruc: [
-        {
-          value: '',
-          disabled: true
-        }
+        '',
+        [Validators.pattern(/^[0-9]{13}$/)]
       ],
 
       descripcion: [
@@ -119,7 +118,8 @@ export class MiCooperativa
       telefono: [
         '',
         [
-          Validators.maxLength(30)
+          Validators.maxLength(30),
+          telefonoValidador
         ]
       ],
 
@@ -401,6 +401,7 @@ export class MiCooperativa
       .actualizarMiCooperativa({
 
         nombre,
+        ruc: this.textoOpcional(valores.ruc),
 
         descripcion:
           this.textoOpcional(

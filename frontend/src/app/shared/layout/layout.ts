@@ -177,6 +177,12 @@ export class Layout {
             },
 
             {
+              texto: 'Oficinistas',
+              icono: 'bi-people',
+              ruta: '/cooperativas/oficinistas'
+            },
+
+            {
               texto: 'Buses',
               icono: 'bi-bus-front',
               ruta:
