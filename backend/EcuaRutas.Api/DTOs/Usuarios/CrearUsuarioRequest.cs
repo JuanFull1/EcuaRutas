@@ -1,3 +1,4 @@
+using EcuaRutas.Api.Validaciones;
 using System.ComponentModel.DataAnnotations;
 
 namespace EcuaRutas.Api.DTOs.Usuarios;
@@ -5,6 +6,7 @@ namespace EcuaRutas.Api.DTOs.Usuarios;
 public class CrearUsuarioRequest
 {
     [StringLength(20)]
+    [CedulaEcuatoriana]
     public string? Cedula { get; set; }
 
     [Required]
@@ -18,14 +20,17 @@ public class CrearUsuarioRequest
     [Required]
     [EmailAddress]
     [StringLength(150)]
+    [CorreoValido]
     public string Correo { get; set; } = string.Empty;
 
     [StringLength(30)]
+    [TelefonoValido]
     public string? Telefono { get; set; }
 
     [Required]
     [MinLength(8)]
     [MaxLength(100)]
+    [ContrasenaSegura]
     public string Password { get; set; } = string.Empty;
 
     [Range(1, long.MaxValue)]

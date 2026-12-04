@@ -1,3 +1,4 @@
+import { telefonoValidador } from '../../shared/validaciones/validaciones-ecuarutas';
 import {
   CommonModule
 } from '@angular/common';
@@ -117,7 +118,8 @@ export class MiCooperativa
       telefono: [
         '',
         [
-          Validators.maxLength(30)
+          Validators.maxLength(30),
+          telefonoValidador
         ]
       ],
 

@@ -1,3 +1,4 @@
+using EcuaRutas.Api.Validaciones;
 using System.ComponentModel.DataAnnotations;
 
 namespace EcuaRutas.Api.DTOs.Cooperativas;
@@ -23,6 +24,7 @@ public class ActualizarMiCooperativaRequest
         30,
         ErrorMessage = "El teléfono no puede superar los 30 caracteres."
     )]
+    [TelefonoValido]
     public string? Telefono { get; set; }
 
     [EmailAddress(
@@ -32,6 +34,7 @@ public class ActualizarMiCooperativaRequest
         150,
         ErrorMessage = "El correo no puede superar los 150 caracteres."
     )]
+    [CorreoValido]
     public string? Correo { get; set; }
 
     [StringLength(
