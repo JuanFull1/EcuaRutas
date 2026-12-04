@@ -1,25 +1,40 @@
 <div class="gestion-ventas">
-
-  <header class="mb-4">
-
-    <span
-      class="badge text-bg-primary mb-2"
-    >
-      Punto de venta
-    </span>
-
-    <h1 class="h2 mb-1">
-      Venta de boletos
-    </h1>
-
-    <p class="text-secondary mb-0">
-      Consulta reservas, registra pagos
-      en efectivo e imprime boletos con QR.
-    </p>
-
+  <header class="panel-ventas-hero">
+    <div>
+      <span class="panel-ventas-eyebrow"><i class="bi bi-shop me-2"></i>Punto de venta</span>
+      <h1>Venta de boletos</h1>
+      <p>Reservas, cobros y revision de comprobantes en un solo lugar.</p>
+    </div>
+    <i class="bi bi-ticket-perforated panel-ventas-hero-icon" aria-hidden="true"></i>
   </header>
 
+  <nav class="panel-ventas-tabs" aria-label="Secciones de ventas y pagos">
+    <button type="button" [class.activa]="pestana === 'ventas'"
+      [attr.aria-pressed]="pestana === 'ventas'" (click)="pestana = 'ventas'">
+      <i class="bi bi-receipt me-2"></i>Ventas y reservas
+    </button>
+    <button type="button" [class.activa]="pestana === 'comprobantes'"
+      [attr.aria-pressed]="pestana === 'comprobantes'" (click)="abrirComprobantes()">
+      <i class="bi bi-file-earmark-check me-2"></i>Validar comprobantes
+    </button>
+  </nav>
 
+  @if (pestana === 'ventas') {
+
+
+
+
+
+  <div class="panel-ventas-rangos" role="group" aria-label="Periodo de ventas">
+    <span>Mostrar:</span>
+    <button type="button" [class.activa]="rangoRapido === 'HOY'"
+      (click)="cambiarRangoRapido('HOY')">Hoy</button>
+    <button type="button" [class.activa]="rangoRapido === 'SEMANA'"
+      (click)="cambiarRangoRapido('SEMANA')">Ultimos 7 dias</button>
+    <button type="button" [class.activa]="rangoRapido === 'TODAS'"
+      (click)="cambiarRangoRapido('TODAS')">Todas</button>
+    <small>10 ventas por pagina</small>
+  </div>
   <section class="filtros">
 
     <div class="row g-3 align-items-end">
@@ -341,8 +356,7 @@
             <div>
 
               @if (
-                venta.estado ===
-                'RESERVADA'
+                venta.estado === 'RESERVADA' && venta.expiraEn
               ) {
 
                 <span class="text-secondary">
@@ -361,27 +375,36 @@
             </div>
 
 
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
+
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="consultarPagoVenta(venta)"
+              >
+                <i class="bi bi-eye me-1"></i>
+                Ver comprobante
+              </button>
 
               @if (
                 venta.estado ===
                 'RESERVADA'
               ) {
 
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  [disabled]="
-                    procesandoId ===
-                    venta.ventaId
-                  "
-                  (click)="
-                    confirmarEfectivo(venta)
-                  "
-                >
-                  Registrar efectivo
-                  y emitir boletos
-                </button>
+                @if (
+                  venta.estadoPago !== 'PENDIENTE' &&
+                  venta.estadoPago !== 'EN_REVISION' &&
+                  venta.estadoPago !== 'DEVUELTO' &&
+                  venta.estadoPago !== 'APROBADO'
+                ) {
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="procesandoId === venta.ventaId"
+                    (click)="confirmarEfectivo(venta)"
+                  >
+                    Registrar efectivo y emitir boletos
+                  </button>
 
 
                 <button
@@ -396,6 +419,11 @@
                 >
                   Cancelar reserva
                 </button>
+                } @else {
+                  <span class="text-secondary small align-self-center">
+                    Pago pendiente de verificacion o correccion
+                  </span>
+                }
 
               }
 
@@ -485,4 +513,104 @@
 
   }
 
+  }
+
+  @if (pestana === 'comprobantes') {
+    <section class="panel-ventas-comprobantes">
+      <app-validacion-pagos></app-validacion-pagos>
+    </section>
+  }
 </div>
+
+
+@if (vistaComprobanteVenta) {
+  <div class="ecua-comprobante-overlay">
+    <section class="ecua-comprobante-modal" role="dialog" aria-modal="true"
+      [attr.aria-label]="'Comprobante de la venta ' + vistaComprobanteVenta.codigo"
+      tabindex="-1" (keydown.escape)="cerrarComprobanteVenta()">
+      <header class="d-flex justify-content-between align-items-center gap-3 border-bottom p-3">
+        <div>
+          <h2 class="h5 mb-1">Comprobante de pago</h2>
+          <span class="text-secondary small">Venta {{ vistaComprobanteVenta.codigo }}</span>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm"
+          (click)="cerrarComprobanteVenta()">
+          <i class="bi bi-x-lg me-1"></i>Cerrar
+        </button>
+      </header>
+
+      <div class="p-3 ecua-comprobante-cuerpo">
+        @if (comprobanteVistaCargando) {
+          <div class="text-center py-5">
+            <span class="spinner-border text-primary"></span>
+            <p class="text-secondary mt-2">Cargando comprobante...</p>
+          </div>
+        } @else {
+          @if (comprobanteVistaError) {
+            <div class="alert alert-danger">{{ comprobanteVistaError }}</div>
+          }
+          @if (pagosComprobanteVenta.length === 0 && !comprobanteVistaError) {
+            <div class="alert alert-light border mb-0">
+              Esta venta no tiene pagos ni comprobantes registrados.
+            </div>
+          } @else if (!pagoComprobanteActual && !comprobanteVistaError) {
+            <div class="alert alert-light border mb-0">
+              No hay un comprobante adjunto para esta venta.
+              @if (pagosComprobanteVenta.length > 0) {
+                <span class="d-block mt-1 small text-secondary">
+                  Método: {{ pagosComprobanteVenta[0].metodo }} ·
+                  Estado: {{ pagosComprobanteVenta[0].estado }}
+                </span>
+              }
+            </div>
+          }
+          @if (pagoComprobanteActual) {
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+              <div class="small">
+                <strong>{{ pagoComprobanteActual.metodo }}</strong> ·
+                {{ pagoComprobanteActual.estado }}
+                @if (pagoComprobanteActual.validadoEn) {
+                  <span class="text-secondary ms-2">
+                    Revisado: {{ pagoComprobanteActual.validadoEn | date:'dd/MM/yyyy HH:mm' }}
+                  </span>
+                }
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary"
+                [disabled]="!comprobanteVistaUrl" (click)="descargarVistaComprobanteVenta()">
+                <i class="bi bi-download me-1"></i>Descargar
+              </button>
+            </div>
+            @if (comprobanteVistaUrl) {
+              <div class="ecua-comprobante-documento">
+                @if (comprobanteVistaEsPdf && comprobanteVistaPdf) {
+                  <iframe title="Comprobante PDF" [src]="comprobanteVistaPdf"></iframe>
+                } @else {
+                  <img alt="Vista previa del comprobante" [src]="comprobanteVistaUrl">
+                }
+              </div>
+            }
+            @if (pagoComprobanteActual.observacion) {
+              <p class="small mt-3 mb-0">
+                <strong>Observación:</strong> {{ pagoComprobanteActual.observacion }}
+              </p>
+            }
+          }
+          @if (pagosComprobanteVenta.length > 1) {
+            <div class="border-top mt-3 pt-3">
+              <strong class="small d-block mb-2">Comprobantes de intentos anteriores</strong>
+              <div class="d-flex gap-2 flex-wrap">
+                @for (pago of pagosComprobanteVenta; track pago.id) {
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                    [disabled]="!pago.comprobanteDisponible"
+                    (click)="mostrarArchivoPagoVenta(pago)">
+                    #{{ pago.id }} · {{ pago.estado }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </section>
+  </div>
+}

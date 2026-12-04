@@ -58,6 +58,8 @@ public partial class EcuaRutasDbContext : DbContext
 
     public virtual DbSet<TiposAsiento> TiposAsientos { get; set; }
 
+    public virtual DbSet<TipoAsientoDeshabilitado> TiposAsientoDeshabilitados { get; set; }
+
     public virtual DbSet<Usuario> Usuarios { get; set; }
 
     public virtual DbSet<ValidacionesBoleto> ValidacionesBoletos { get; set; }
@@ -219,6 +221,9 @@ public partial class EcuaRutasDbContext : DbContext
             entity.Property(e => e.Activa)
                 .HasDefaultValue(true)
                 .HasColumnName("activa");
+            entity.Property(e => e.CuposPublicidad)
+                .HasDefaultValue((short)0)
+                .HasColumnName("cupos_publicidad");
             entity.Property(e => e.ColorPrimario)
                 .HasMaxLength(20)
                 .HasColumnName("color_primario");
@@ -309,6 +314,9 @@ public partial class EcuaRutasDbContext : DbContext
             entity.Property(e => e.Activa)
                 .HasDefaultValue(true)
                 .HasColumnName("activa");
+            entity.Property(e => e.Destacada)
+                .HasDefaultValue(false)
+                .HasColumnName("destacada");
             entity.Property(e => e.Codigo)
                 .HasMaxLength(50)
                 .HasColumnName("codigo");
@@ -316,6 +324,11 @@ public partial class EcuaRutasDbContext : DbContext
             entity.Property(e => e.HoraSalida).HasColumnName("hora_salida");
             entity.Property(e => e.ResolucionAntId).HasColumnName("resolucion_ant_id");
             entity.Property(e => e.RutaId).HasColumnName("ruta_id");
+
+            entity.Property(e => e.GrupoBusId).HasColumnName("grupo_bus_id");
+            entity.HasOne<GruposBuse>().WithMany()
+                .HasForeignKey(e => e.GrupoBusId)
+                .HasConstraintName("frecuencias_grupo_bus_id_fkey");
 
             entity.HasOne(d => d.Cooperativa).WithMany(p => p.Frecuencia)
                 .HasForeignKey(d => d.CooperativaId)
@@ -1168,6 +1181,14 @@ public partial class EcuaRutasDbContext : DbContext
             entity.HasOne(d => d.UsuarioBus).WithMany(p => p.Viajes)
                 .HasForeignKey(d => d.UsuarioBusId)
                 .HasConstraintName("viajes_usuario_bus_id_fkey");
+        });
+
+        modelBuilder.Entity<TipoAsientoDeshabilitado>(entity =>
+        {
+            entity.HasKey(e => new { e.CooperativaId, e.TipoAsientoId }).HasName("tipos_asiento_deshabilitados_pkey");
+            entity.ToTable("tipos_asiento_deshabilitados");
+            entity.Property(e => e.CooperativaId).HasColumnName("cooperativa_id");
+            entity.Property(e => e.TipoAsientoId).HasColumnName("tipo_asiento_id");
         });
 
         OnModelCreatingPartial(modelBuilder);

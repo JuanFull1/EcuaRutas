@@ -10,6 +10,7 @@ public sealed class ReservasClienteService
 {
     private readonly EcuaRutasDbContext _context;
     private readonly VentasService _ventasService;
+    private const int MaxAsientosPorCompra = 5;
 
     public ReservasClienteService(EcuaRutasDbContext context, VentasService ventasService)
     {
@@ -103,6 +104,58 @@ public sealed class ReservasClienteService
 
         await _context.SaveChangesAsync();
 
+        var acompanantes = solicitud.Asientos ?? new List<PasajeroAsientoClienteRequest>();
+        if (acompanantes.Count + 1 > MaxAsientosPorCompra)
+            throw new ArgumentException($"Puedes comprar hasta {MaxAsientosPorCompra} boletos por operación.");
+
+        var idsAsientos = acompanantes.Select(a => a.AsientoBusId).Append(solicitud.AsientoBusId).ToList();
+        if (idsAsientos.Distinct().Count() != idsAsientos.Count)
+            throw new ArgumentException("No puedes repetir un asiento en la misma compra.");
+
+        var asientosReserva = new List<ReservaAsientoRequest>
+        {
+            new()
+            {
+                PasajeroId = pasajero.Id,
+                AsientoBusId = solicitud.AsientoBusId,
+                OrigenRutaParadaId = solicitud.OrigenRutaParadaId,
+                DestinoRutaParadaId = solicitud.DestinoRutaParadaId
+            }
+        };
+
+        foreach (var a in acompanantes)
+        {
+            var doc = a.Documento?.Trim() ?? string.Empty;
+            if (!EsCedulaDeDiezDigitos(doc))
+                throw new ArgumentException("Cada pasajero necesita una cédula de 10 dígitos.");
+            if (string.IsNullOrWhiteSpace(a.Nombres) || string.IsNullOrWhiteSpace(a.Apellidos))
+                throw new ArgumentException("Cada pasajero necesita nombres y apellidos.");
+
+            var p = await _context.Pasajeros.FirstOrDefaultAsync(x => x.Documento == doc);
+            if (p is null)
+            {
+                p = new Pasajero
+                {
+                    TipoDocumento = "CEDULA",
+                    Documento = doc,
+                    Nombres = a.Nombres.Trim(),
+                    Apellidos = a.Apellidos.Trim(),
+                    Discapacidad = false,
+                    CreadoEn = DateTime.UtcNow
+                };
+                _context.Pasajeros.Add(p);
+                await _context.SaveChangesAsync();
+            }
+
+            asientosReserva.Add(new ReservaAsientoRequest
+            {
+                PasajeroId = p.Id,
+                AsientoBusId = a.AsientoBusId,
+                OrigenRutaParadaId = solicitud.OrigenRutaParadaId,
+                DestinoRutaParadaId = solicitud.DestinoRutaParadaId
+            });
+        }
+
         return await _ventasService.CrearReservaAsync(new CrearReservaRequest
         {
             ViajeId = solicitud.ViajeId,
@@ -110,16 +163,7 @@ public sealed class ReservasClienteService
             UsuarioVendedorId = null,
             Canal = "APP",
             MinutosExpiracion = 15,
-            Asientos = new List<ReservaAsientoRequest>
-            {
-                new()
-                {
-                    PasajeroId = pasajero.Id,
-                    AsientoBusId = solicitud.AsientoBusId,
-                    OrigenRutaParadaId = solicitud.OrigenRutaParadaId,
-                    DestinoRutaParadaId = solicitud.DestinoRutaParadaId
-                }
-            }
+            Asientos = asientosReserva
         });
     }
 

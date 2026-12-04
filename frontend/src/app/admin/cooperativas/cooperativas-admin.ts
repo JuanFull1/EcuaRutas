@@ -1,3 +1,4 @@
+import { rucEcuadorValidador, contrasenaSeguraValidador } from '../../shared/validaciones/validaciones-ecuarutas';
 import {
   CommonModule
 } from '@angular/common';
@@ -98,7 +99,17 @@ export class CooperativasAdmin
       ruc: [
         '',
         [
-          Validators.maxLength(20)
+          Validators.maxLength(13),
+          Validators.pattern(/^[0-9]{13}$/),
+          rucEcuadorValidador
+        ]
+      ],
+
+      cuposPublicidad: [
+        0,
+        [
+          Validators.min(0),
+          Validators.max(1000)
         ]
       ]
 
@@ -137,7 +148,8 @@ export class CooperativasAdmin
         [
           Validators.required,
           Validators.minLength(8),
-          Validators.maxLength(100)
+          Validators.maxLength(100),
+          contrasenaSeguraValidador
         ]
       ],
 
@@ -237,7 +249,8 @@ export class CooperativasAdmin
 
     this.formulario.reset({
       nombre: '',
-      ruc: ''
+      ruc: '',
+      cuposPublicidad: 0
     });
 
     this.formularioUsuario.reset({
@@ -269,7 +282,10 @@ export class CooperativasAdmin
         cooperativa.nombre,
 
       ruc:
-        cooperativa.ruc ?? ''
+        cooperativa.ruc ?? '',
+
+      cuposPublicidad:
+        cooperativa.cuposPublicidad ?? 0
     });
 
     this.mostrarFormulario.set(
@@ -438,7 +454,9 @@ export class CooperativasAdmin
         editando.id,
         {
           nombre,
-          ruc
+          ruc,
+          cuposPublicidad:
+            valores.cuposPublicidad ?? undefined
         }
       )
       .subscribe({

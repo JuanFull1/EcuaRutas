@@ -11,6 +11,6 @@ public class CrearTipoAsientoRequest
     [StringLength(80, ErrorMessage = "El nombre admite máximo 80 caracteres.")]
     public string Nombre { get; set; } = string.Empty;
 
-    [Range(typeof(decimal), "0", "100", ErrorMessage = "El recargo debe estar entre 0 y 100 %.")]
+    [Range(typeof(decimal), "-100", "100", ErrorMessage = "El porcentaje debe estar entre -100 y 100 %.")]
     public decimal RecargoPorcentaje { get; set; }
 }

@@ -1,0 +1,128 @@
+<div class="container-fluid px-0">
+  <a routerLink="/personal-bus/viajes" class="btn btn-sm btn-link px-0">← Mis viajes</a>
+
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+  @if (cargando()) {
+    <p class="text-secondary"><span class="spinner-border spinner-border-sm"></span> Cargando...</p>
+  }
+
+  @if (viaje(); as v) {
+    <section class="bg-white border rounded-4 p-3 mb-3">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <div>
+          <h1 class="h4 fw-bold mb-1">{{ v.origen }} → {{ v.destino }}</h1>
+          <p class="text-secondary mb-0">
+            {{ v.salidaProgramada | date: 'dd/MM/yyyy HH:mm' }} ·
+            Frecuencia {{ v.frecuenciaCodigo || v.frecuenciaId }} ·
+            Bus {{ v.numeroInterno }} ({{ v.placa }})
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge text-bg-secondary">{{ v.estado }}</span>
+          @if (porIniciar()) {
+            <button type="button" class="btn btn-success" [disabled]="ocupado()" (click)="iniciar()">
+              Iniciar viaje
+            </button>
+          }
+          @if (enCurso()) {
+            <button type="button" class="btn btn-danger" [disabled]="ocupado()" (click)="finalizar()">
+              Finalizar viaje
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+
+    @if (reporte(); as r) {
+      <div class="alert alert-light border">
+        <strong>Resumen del viaje:</strong>
+        {{ r.totalAbordados }} abordaron · {{ r.totalNoPresentados }} no abordaron ·
+        duración {{ r.duracionMinutos ?? '-' }} min · ingresos {{ r.ingresosGenerados | currency: 'USD' }}
+      </div>
+    }
+
+    @if (enCurso()) {
+      <section class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h2 class="h6 fw-bold">Validar boleto</h2>
+          <form class="input-group mb-2" (submit)="$event.preventDefault(); validar(codigo.value); codigo.value = ''">
+            <input #codigo class="form-control" autocomplete="off" aria-label="Contenido del QR"
+                   placeholder="Escanea con lector o pega el contenido del QR" />
+            <button type="submit" class="btn btn-primary" [disabled]="ocupado()">Validar</button>
+          </form>
+          <app-escaner-qr (leido)="validar($event)" />
+          @if (resultado(); as res) {
+            <div class="alert mt-3 mb-0" role="alert"
+                 [class.alert-success]="res.aceptado" [class.alert-danger]="!res.aceptado">
+              <strong>{{ res.aceptado ? 'BOLETO ACEPTADO' : 'BOLETO RECHAZADO' }}</strong>
+              <div>{{ res.mensaje }}</div>
+            </div>
+          }
+        </div>
+      </section>
+    } @else if (porIniciar()) {
+      <div class="alert alert-info">Inicia el viaje para validar boletos y registrar el abordaje.</div>
+    }
+
+    <section class="card border-0 shadow-sm">
+      <div class="card-body d-flex flex-wrap justify-content-between gap-2">
+        <div>
+          <h2 class="h6 fw-bold mb-1">Hoja de ruta · pasajeros</h2>
+          <small class="text-secondary">
+            {{ pasajeros().length }} pasajeros · {{ abordados() }} abordaron · {{ noAbordaron() }} no abordaron
+          </small>
+        </div>
+        @if (enCurso() && aBordo().length > 0) {
+          <button type="button" class="btn btn-sm btn-outline-secondary align-self-start"
+                  [disabled]="ocupado()" (click)="descensoDeTodos()">
+            Registrar descenso de todos
+          </button>
+        }
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Asiento</th><th>Pasajero</th><th>Tramo</th><th>Boleto</th><th>Abordaje</th><th></th></tr>
+          </thead>
+          <tbody>
+            @if (!cargando() && pasajeros().length === 0) {
+              <tr><td colspan="6" class="text-center text-secondary py-4">No hay pasajeros con asiento pagado.</td></tr>
+            }
+            @for (p of pasajeros(); track p.ventaAsientoId) {
+              <tr>
+                <td>{{ p.numeroAsiento }} <small class="text-secondary">P{{ p.piso }}</small></td>
+                <td>{{ p.pasajero }}<br><small class="text-secondary">{{ p.documento }}</small></td>
+                <td>{{ p.origen }} → {{ p.destino }}</td>
+                <td><small>{{ p.codigoBoleto ?? 'Sin boleto' }}</small></td>
+                <td>
+                  @switch (p.estadoAbordaje) {
+                    @case ('ABORDADO') { <span class="badge text-bg-success">Abordó</span> }
+                    @case ('LIBERADO') { <span class="badge text-bg-primary">Abordó y bajó</span> }
+                    @case ('NO_PRESENTADO') { <span class="badge text-bg-danger">No abordó</span> }
+                    @default { <span class="badge text-bg-light border">Pendiente</span> }
+                  }
+                </td>
+                <td class="text-end text-nowrap">
+                  @if (enCurso()) {
+                    @if (p.estadoAbordaje === 'PENDIENTE' || p.estadoAbordaje === 'NO_PRESENTADO') {
+                      <button type="button" class="btn btn-sm btn-outline-success"
+                              [disabled]="ocupado()" (click)="abordar(p)">Abordó</button>
+                    }
+                    @if (p.estadoAbordaje === 'PENDIENTE') {
+                      <button type="button" class="btn btn-sm btn-outline-danger ms-1"
+                              [disabled]="ocupado()" (click)="noAbordo(p)">No abordó</button>
+                    }
+                    @if (p.estadoAbordaje === 'ABORDADO') {
+                      <button type="button" class="btn btn-sm btn-outline-secondary"
+                              [disabled]="ocupado()" (click)="descenso(p)">Bajó</button>
+                    }
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

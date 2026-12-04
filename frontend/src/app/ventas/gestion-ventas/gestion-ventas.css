@@ -152,3 +152,62 @@
   }
 
 }
+/* Un solo centro de ventas y comprobantes */
+.panel-ventas-hero {
+  background: linear-gradient(120deg, #12253f 0%, #234e75 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 25px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 12px 25px rgba(17, 36, 62, .12);
+}
+.panel-ventas-hero h1 { font-size: clamp(1.4rem, 2.8vw, 2rem); margin: 8px 0; font-weight: 750; }
+.panel-ventas-hero p { margin: 0; color: #d7e5f2; }
+.panel-ventas-eyebrow { font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; }
+.panel-ventas-hero-icon { font-size: 3.5rem; opacity: .35; }
+.panel-ventas-tabs { display: flex; gap: 8px; border-bottom: 1px solid #dbe4ef; margin: 20px 0; }
+.panel-ventas-tabs button { background: transparent; border: 0; border-bottom: 3px solid transparent;
+  padding: 12px 16px; color: #526179; font-weight: 650; cursor: pointer; }
+.panel-ventas-tabs button.activa { color: #134f88; border-bottom-color: #1976c5; }
+.panel-ventas-tabs button:hover { color: #134f88; }
+.panel-ventas-rangos { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.panel-ventas-rangos span { font-size: .88rem; color: #596579; margin-right: 3px; }
+.panel-ventas-rangos button { padding: 7px 15px; border: 1px solid #dbe4ef; border-radius: 20px;
+  color: #46566a; background: #fff; font-size: .9rem; }
+.panel-ventas-rangos button.activa { color: white; background: #185f9e; border-color: #185f9e; }
+.panel-ventas-rangos small { margin-left: auto; color: #68798c; }
+.panel-ventas-comprobantes { min-width: 0; }
+@media (max-width: 600px) {
+  .panel-ventas-hero { padding: 18px; }
+  .panel-ventas-hero-icon { display: none; }
+  .panel-ventas-tabs button { flex: 1; padding: 10px 5px; font-size: .83rem; }
+  .panel-ventas-rangos small { width: 100%; margin-left: 0; }
+}
+
+/* ECR-GEN-0017: vista previa de comprobante en la misma venta */
+.ecua-comprobante-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  background: rgba(15, 23, 42, .75);
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+.ecua-comprobante-modal {
+  width: min(980px, 100%);
+  max-height: calc(100vh - 28px);
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+  display: flex;
+  flex-direction: column;
+}
+.ecua-comprobante-cuerpo { overflow-y: auto; min-height: 0; }
+.ecua-comprobante-documento { text-align: center; background: #eef2f7; border-radius: 10px; padding: 12px; }
+.ecua-comprobante-documento img { display: block; max-width: 100%; max-height: 65vh; margin: auto; object-fit: contain; }
+.ecua-comprobante-documento iframe { width: 100%; height: 65vh; border: none; background: #fff; }

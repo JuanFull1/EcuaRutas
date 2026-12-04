@@ -13,6 +13,7 @@ export interface Cooperativa {
   informacionSoporte: string | null;
   activa: boolean;
   cantidadUsuarios: number;
+  cuposPublicidad?: number;
   creadoEn: string;
 }
 
@@ -30,10 +31,12 @@ export interface CrearCooperativa {
 export interface ActualizarCooperativaAdmin {
   nombre: string;
   ruc: string | null;
+  cuposPublicidad?: number;
 }
 
 export interface ActualizarMiCooperativa {
   nombre: string;
+  ruc: string | null;
   descripcion: string | null;
   telefono: string | null;
   correo: string | null;

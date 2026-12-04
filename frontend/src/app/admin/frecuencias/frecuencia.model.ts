@@ -2,6 +2,7 @@ export interface CrearFrecuenciaDto {
   cooperativaId: number;
   rutaId: number;
   resolucionAntId: number;
+  grupoBusId?: number | null;
   codigo: string | null;
   horaSalida: string;
 }

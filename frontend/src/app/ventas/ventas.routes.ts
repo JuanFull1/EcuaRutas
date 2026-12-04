@@ -1,6 +1,10 @@
-import { Routes } from '@angular/router';
+import {
+  Routes
+} from '@angular/router';
 
-export const VENTAS_ROUTES: Routes = [
+
+export const VENTAS_ROUTES:
+  Routes = [
 
   {
     path: 'inicio',
@@ -10,7 +14,8 @@ export const VENTAS_ROUTES: Routes = [
         './inicio/inicio-oficinista'
       )
         .then(
-          m => m.InicioOficinista
+          m =>
+            m.InicioOficinista
         )
   },
 
@@ -22,21 +27,46 @@ export const VENTAS_ROUTES: Routes = [
         './disponibilidad/disponibilidad'
       )
         .then(
-          m => m.Disponibilidad
+          m =>
+            m.Disponibilidad
         )
   },
 
   {
     path: 'gestion',
+
     loadComponent: () =>
-      import('./gestion-ventas/gestion-ventas')
-        .then(m => m.GestionVentas)
+      import(
+        './gestion-ventas/gestion-ventas'
+      )
+        .then(
+          m =>
+            m.GestionVentas
+        )
+  },
+
+  {
+    path:
+      'validacion-pagos',
+
+    loadComponent: () =>
+      import(
+        './validacion-pagos/validacion-pagos'
+      )
+        .then(
+          m =>
+            m.ValidacionPagos
+        )
   },
 
   {
     path: '',
-    pathMatch: 'full',
-    redirectTo: 'inicio'
+
+    pathMatch:
+      'full',
+
+    redirectTo:
+      'inicio'
   }
 
 ];

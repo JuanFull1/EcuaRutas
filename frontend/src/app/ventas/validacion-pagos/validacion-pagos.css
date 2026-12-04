@@ -1,0 +1,328 @@
+:host {
+  display: block;
+}
+
+.validacion-pagos {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+
+.filtros {
+  padding: 1.25rem;
+
+  border:
+    1px solid #dfe5ec;
+
+  border-radius: 12px;
+
+  background: #ffffff;
+}
+
+.pagos-listado {
+  margin-top: 1.5rem;
+}
+
+.pago-card {
+  margin-bottom: 1rem;
+
+  padding: 1.25rem;
+
+  border:
+    1px solid #dfe5ec;
+
+  border-radius: 12px;
+
+  background: #ffffff;
+}
+
+.pago-cabecera {
+  display: flex;
+
+  justify-content:
+    space-between;
+
+  align-items: center;
+
+  gap: 1rem;
+
+  padding-bottom: 1rem;
+
+  border-bottom:
+    1px solid #e8ecf1;
+}
+
+.pago-cabecera small,
+.pago-grid small {
+  display: block;
+
+  margin-bottom: .2rem;
+
+  color: #667085;
+}
+
+.pago-cabecera strong {
+  font-size: 1rem;
+}
+
+.pago-grid {
+  display: grid;
+
+  grid-template-columns:
+    1.2fr
+    1fr
+    1.4fr
+    .6fr;
+
+  gap: 1.25rem;
+
+  padding: 1.1rem 0;
+}
+
+.pago-grid strong,
+.pago-grid span {
+  display: block;
+}
+
+.pago-grid span {
+  margin-top: .2rem;
+
+  color: #475467;
+}
+
+.total {
+  font-size: 1.35rem;
+}
+
+.observacion {
+  padding: 12px 14px;
+
+  margin-bottom: 14px;
+
+  border-radius: 8px;
+
+  background: #f8fafc;
+
+  color: #475569;
+}
+
+.pago-acciones {
+  display: flex;
+
+  justify-content:
+    space-between;
+
+  align-items: center;
+
+  gap: 1rem;
+
+  padding-top: 1rem;
+
+  border-top:
+    1px solid #e8ecf1;
+}
+
+.estado-vacio {
+  padding: 50px 20px;
+
+  text-align: center;
+
+  border:
+    1px dashed #cbd5e1;
+
+  border-radius: 12px;
+
+  background: #ffffff;
+
+  color: #64748b;
+}
+
+.estado-vacio i {
+  display: block;
+
+  margin-bottom: 14px;
+
+  font-size: 2.5rem;
+}
+
+
+/* MODAL */
+
+.modal-validacion-fondo {
+  position: fixed;
+  inset: 0;
+
+  z-index: 1055;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 20px;
+
+  background:
+    rgba(15, 23, 42, 0.55);
+
+  backdrop-filter:
+    blur(3px);
+}
+
+.modal-validacion {
+  width:
+    min(100%, 580px);
+
+  max-height:
+    calc(100vh - 40px);
+
+  overflow-y: auto;
+
+  padding: 24px;
+
+  border-radius: 18px;
+
+  background: #ffffff;
+
+  box-shadow:
+    0 25px 70px
+    rgba(15, 23, 42, 0.25);
+}
+
+.modal-validacion-header {
+  display: flex;
+
+  justify-content:
+    space-between;
+
+  align-items:
+    flex-start;
+
+  gap: 20px;
+
+  padding-bottom: 18px;
+
+  margin-bottom: 20px;
+
+  border-bottom:
+    1px solid #e5e7eb;
+}
+
+.form-control,
+.form-select {
+  border-radius: 8px;
+}
+
+.btn {
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+
+@media (
+  max-width: 900px
+) {
+
+  .pago-grid {
+    grid-template-columns:
+      1fr 1fr;
+  }
+
+  .pago-acciones {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+}
+
+
+@media (
+  max-width: 600px
+) {
+
+  .pago-grid {
+    grid-template-columns:
+      1fr;
+  }
+
+  .validacion-pagos {
+    padding:
+      1.25rem .75rem;
+  }
+
+}
+
+/* Vista previa interna de comprobantes */
+
+.pago-preview-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+  background: rgba(15, 23, 42, .75);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.pago-preview-dialogo {
+  width: min(100%, 1000px);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, .3);
+}
+
+.pago-preview-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.pago-preview-cabecera h2 {
+  font-size: 1.15rem;
+  margin: 0;
+  color: #111827;
+}
+
+.pago-preview-contenido {
+  overflow: auto;
+  min-height: 0;
+  text-align: center;
+  background: #f1f5f9;
+  padding: 12px;
+}
+
+.pago-preview-contenido img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 72vh;
+  margin: auto;
+  object-fit: contain;
+}
+
+.pago-preview-contenido iframe {
+  width: 100%;
+  height: 72vh;
+  border: 0;
+  background: #fff;
+}
+
+@media (max-width: 576px) {
+  .pago-preview-cabecera {
+    padding: 12px;
+  }
+
+  .pago-preview-contenido {
+    padding: 6px;
+  }
+}
+.pago-paginador { display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 10px; margin: 8px 0 20px; color: #5e6d7e; font-size: .9rem; }
+.pago-paginador > div { display: flex; gap: 8px; }

@@ -143,6 +143,10 @@ export class BusFormulario implements OnInit {
           this.errorGuardar.set(
             busGuardado ? this.mensajeErrorPlantilla(e) : this.mensajeError(e)
           );
+          setTimeout(() => {
+            document.getElementById('error-guardar-bus')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 0);
         }
       });
   }
@@ -202,6 +206,11 @@ export class BusFormulario implements OnInit {
   }
 
   private mensajeError(e: HttpErrorResponse): string {
+    const mensajeServidor = typeof e.error?.mensaje === 'string'
+      ? e.error.mensaje.trim()
+      : '';
+    if (mensajeServidor) return mensajeServidor;
+
     switch (e.status) {
       case 0:
         return 'No se pudo conectar con el servidor. Verifica tu conexión.';

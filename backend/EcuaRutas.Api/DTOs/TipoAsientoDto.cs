@@ -7,4 +7,6 @@ public class TipoAsientoDto
     public string Nombre { get; set; } = string.Empty;
     public decimal RecargoPorcentaje { get; set; }
     public bool Activo { get; set; }
+    /// <summary>Falso si la cooperativa consultada deshabilitó este tipo de asiento.</summary>
+    public bool Habilitado { get; set; } = true;
 }

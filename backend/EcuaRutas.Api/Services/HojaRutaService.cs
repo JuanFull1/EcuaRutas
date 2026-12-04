@@ -86,7 +86,7 @@ public class HojaRutaService : IHojaRutaService
             throw new ReglaNegocioException(400,
                 $"Hay {frecIds.Count} frecuencias y solo {busIds.Count} buses activos en el grupo.");
 
-        var horas = await ObtenerHorasFrecuenciasAsync(cooperativaId, frecIds, ct);
+        var horas = await ObtenerHorasFrecuenciasAsync(cooperativaId, dto.GrupoBusId, frecIds, ct);
 
         var existentes = await _db.HojasRuta.AsNoTracking()
             .Where(h => h.GrupoBusId == dto.GrupoBusId && h.Fecha >= inicio && h.Fecha <= fin)
@@ -213,20 +213,45 @@ public class HojaRutaService : IHojaRutaService
                 d => d.BusId == dto.BusReemplazoId && d.TipoAsignacion == TiposAsignacion.Parada)
             ?? throw new ReglaNegocioException(400, "El bus de reemplazo debe estar en PARADA en esta hoja de ruta.");
 
+        // Un bus retirado en esta hoja no puede reutilizarse como reten en ella.
+        if (!string.IsNullOrWhiteSpace(reten.Observacion) &&
+            reten.Observacion.StartsWith("FUERA DE SERVICIO", StringComparison.OrdinalIgnoreCase))
+            throw new ReglaNegocioException(409,
+                "El bus esta fuera de servicio en esta hoja de ruta.");
+
         var reemplazoActivo = await _db.Buses.AsNoTracking()
-            .AnyAsync(b => b.Id == dto.BusReemplazoId && b.Estado == EstadosBus.Activo, ct);
+            .AnyAsync(b => b.Id == dto.BusReemplazoId &&
+                b.Estado == EstadosBus.Activo &&
+                b.CooperativaId == hoja.CooperativaId &&
+                b.GrupoBusId == hoja.GrupoBusId, ct);
         if (!reemplazoActivo)
-            throw new ReglaNegocioException(400, "El bus de reemplazo no está ACTIVO.");
+            throw new ReglaNegocioException(409,
+                "El bus de reten debe estar activo y pertenecer al mismo grupo y cooperativa.");
+
+        if (await ProteccionBoletosVendidos.EnDetalleAsync(_db, servicio.Id, ct))
+            throw new ReglaNegocioException(409,
+                "No se puede sustituir el bus porque el servicio tiene boletos vendidos.");
+
+        var reservadoEnOtroViaje = await _db.Viajes.AsNoTracking().AnyAsync(v =>
+            v.BusId == dto.BusReemplazoId &&
+            (v.Estado == EstadosViaje.Abierto || v.Estado == EstadosViaje.EnCurso), ct);
+        if (reservadoEnOtroViaje)
+            throw new ReglaNegocioException(409,
+                "El bus de reten ya esta realizando otro viaje.");
 
         if (await _db.Viajes.AnyAsync(v => v.HojaRutaDetalleId == servicio.Id, ct))
             throw new ReglaNegocioException(409,
                 "El detalle ya tiene un viaje generado; la sustitución debe hacerse desde el módulo de viajes.");
 
+        var observacion = dto.Observacion?.Trim();
+        if (string.IsNullOrWhiteSpace(observacion))
+            throw new ReglaNegocioException(400, "Debes indicar el motivo de la sustitucion.");
+
         var busOriginal = servicio.BusId;
         servicio.BusId = reten.BusId;
         reten.BusId = busOriginal;
-        servicio.Observacion = $"Sustituido bus {busOriginal} por {servicio.BusId}: {dto.Observacion}";
-        reten.Observacion = $"Retirado del servicio (reemplazado por bus {servicio.BusId}): {dto.Observacion}";
+        servicio.Observacion = $"Sustituido bus {busOriginal} por {servicio.BusId}: {observacion}";
+        reten.Observacion = $"FUERA DE SERVICIO EN ESTA HOJA ({hoja.Fecha}) - Bus {busOriginal}: {observacion}";
 
         await GuardarCambiosAsync(ct);
         return MapearADto(hoja);
@@ -296,15 +321,18 @@ private static HojaRutaDto MapearADto(HojasRutum h) => new(
     }
 
     private async Task<Dictionary<long, TimeOnly>> ObtenerHorasFrecuenciasAsync(
-        long cooperativaId, IReadOnlyCollection<long> frecuenciaIds, CancellationToken ct)
+        long cooperativaId, long? grupoBusId, IReadOnlyCollection<long> frecuenciaIds, CancellationToken ct)
     {
         var ids = frecuenciaIds.Distinct().ToList();
         var frecuencias = await _db.Frecuencias.AsNoTracking()
             .Where(f => ids.Contains(f.Id) && f.CooperativaId == cooperativaId && f.Activa == true)
-            .Select(f => new { f.Id, f.HoraSalida })
+            .Select(f => new { f.Id, f.HoraSalida, f.GrupoBusId })
             .ToListAsync(ct);
         if (frecuencias.Count != ids.Count)
             throw new ReglaNegocioException(400, "Alguna frecuencia no existe, está inactiva o es de otra cooperativa.");
+
+        if (frecuencias.Any(f => f.GrupoBusId != null && f.GrupoBusId != grupoBusId))
+            throw new ReglaNegocioException(400, "Alguna frecuencia pertenece a otro grupo de buses.");
 
         return frecuencias.ToDictionary(f => f.Id, f => f.HoraSalida);
     }
@@ -325,7 +353,7 @@ private static HojaRutaDto MapearADto(HojasRutum h) => new(
 
         var frecIds = dto.Detalles.Where(d => d.FrecuenciaId is not null)
             .Select(d => d.FrecuenciaId!.Value).ToList();
-        return await ObtenerHorasFrecuenciasAsync(cooperativaId, frecIds, ct);
+        return await ObtenerHorasFrecuenciasAsync(cooperativaId, dto.GrupoBusId, frecIds, ct);
     }
 
     private async Task GuardarCambiosAsync(CancellationToken ct)

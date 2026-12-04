@@ -123,6 +123,32 @@ public class TiposAsientoController : ControllerBase
         }
     }
 
+    // Cada cooperativa decide qué tipos especiales vende, incluidos los generales.
+    [Authorize(Roles = "COOPERATIVA")]
+    [HttpPut("{id:long}/disponibilidad")]
+    public async Task<IActionResult> CambiarDisponibilidad(
+        long id, CambiarDisponibilidadTipoRequest request, CancellationToken ct)
+    {
+        try
+        {
+            var cooperativaId = User.ObtenerCooperativaContexto();
+            if (cooperativaId is null)
+                return StatusCode(403, new { mensaje = "El usuario no tiene una cooperativa asociada." });
+
+            return await _servicio.CambiarDisponibilidadTipoAsync(id, cooperativaId.Value, request.Habilitado, ct)
+                ? NoContent()
+                : NotFound();
+        }
+        catch (ReglaNegocioException ex)
+        {
+            return StatusCode(ex.StatusCode, new { mensaje = ex.Message });
+        }
+        catch (ConflictoException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
+    }
+
     [Authorize(Roles = "ADMIN,COOPERATIVA")]
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Desactivar(long id, CancellationToken ct)

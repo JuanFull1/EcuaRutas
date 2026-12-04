@@ -46,6 +46,17 @@
           </div>
           @if (invalido('resolucionAntId')) { <div class="invalid-feedback">Selecciona una resolución válida.</div> }
         </div>
+        @if (grupos(); as lista) {
+          <div class="col-12 col-md-6">
+            <label for="frecuencia-grupo" class="form-label">Grupo de buses *</label>
+            <select id="frecuencia-grupo" class="form-select" formControlName="grupoBusId" required [class.is-invalid]="invalido('grupoBusId')" [attr.aria-invalid]="invalido('grupoBusId')">
+              <option [ngValue]="null">Selecciona un grupo</option>
+              @for (g of gruposDisponibles(); track g.id) { <option [ngValue]="g.id">{{ g.nombre }}{{ g.activo ? '' : ' (inactivo)' }}</option> }
+            </select>
+            @if (invalido('grupoBusId')) { <div class="invalid-feedback">Selecciona el grupo de buses.</div> }
+            @if (lista.length === 0) { <div class="form-text">Primero crea un grupo de buses en el menú Grupos.</div> }
+          </div>
+        }
         <div class="col-12 col-md-3">
           <label for="frecuencia-codigo" class="form-label">Código</label>
           <input #codigoInput id="frecuencia-codigo" class="form-control" formControlName="codigo" maxlength="50" [class.is-invalid]="invalido('codigo')" [attr.aria-invalid]="invalido('codigo')" aria-describedby="frecuencia-error-codigo">

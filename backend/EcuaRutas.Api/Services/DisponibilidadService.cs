@@ -17,7 +17,8 @@ public class DisponibilidadService
     public async Task<DisponibilidadResponse?> ConsultarAsync(
         long viajeId,
         long origenRutaParadaId,
-        long destinoRutaParadaId)
+        long destinoRutaParadaId,
+        bool incluirOcupados = false)
     {
         var viaje = await _context.Viajes
             .Include(v => v.Frecuencia)
@@ -99,13 +100,22 @@ public class DisponibilidadService
                     v => v.AsientoBusId)
                 .ToListAsync();
 
+        var tiposDeshabilitados =
+            await _context.TiposAsientoDeshabilitados
+                .Where(d => d.CooperativaId == viaje.Bus.CooperativaId)
+                .Select(d => d.TipoAsientoId)
+                .ToListAsync();
+
         var asientosDisponibles =
             viaje.Bus.AsientosBus
                 .Where(
                     a =>
                         a.Activo &&
-                        !asientosOcupados
-                            .Contains(a.Id) &&
+                        (incluirOcupados ||
+                            (!asientosOcupados
+                                .Contains(a.Id) &&
+                             !tiposDeshabilitados
+                                .Contains(a.TipoAsientoId))) &&
                         a.TipoAsiento.Activo
                 )
                 .OrderBy(
@@ -120,10 +130,10 @@ public class DisponibilidadService
                     a =>
                     {
                         var recargo =
-                            tarifa.PrecioBase *
-                            a.TipoAsiento
-                                .RecargoPorcentaje /
-                            100m;
+                            CalculoTarifa.Ajuste(
+                                tarifa.PrecioBase,
+                                a.TipoAsiento
+                                    .RecargoPorcentaje);
 
                         return new AsientoDisponibleDto
                         {
@@ -160,7 +170,13 @@ public class DisponibilidadService
 
                             PrecioFinal =
                                 tarifa.PrecioBase +
-                                recargo
+                                recargo,
+
+                            Disponible =
+                                !asientosOcupados
+                                    .Contains(a.Id) &&
+                                !tiposDeshabilitados
+                                    .Contains(a.TipoAsientoId)
                         };
                     }
                 )

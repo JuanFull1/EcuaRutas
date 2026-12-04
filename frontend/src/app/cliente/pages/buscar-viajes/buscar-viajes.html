@@ -1,37 +1,16 @@
 <div class="container-fluid py-4">
 
   <!-- Encabezado -->
-  <section
-    class="card border-0 shadow-sm mb-4"
-  >
-    <div class="card-body p-4">
+  <h1 class="h3 fw-bold mb-1">
+    Encuentra tu próximo destino
+  </h1>
 
-      <span
-        class="badge text-bg-info mb-3"
-      >
-        Cliente
-      </span>
+  <p class="text-secondary mb-3">
+    Consulta horarios, compara opciones y compra tus
+    boletos de bus interprovincial en Ecuador.
+  </p>
 
-      <h1
-        class="h3 fw-bold mb-2"
-      >
-        <i
-          class="bi bi-bus-front text-primary me-2"
-        ></i>
-
-        Buscar viajes
-      </h1>
-
-      <p
-        class="text-secondary mb-0"
-      >
-        Encuentra tu próximo destino,
-        consulta horarios y selecciona
-        directamente tu asiento.
-      </p>
-
-    </div>
-  </section>
+  <app-banner-viaje />
 
 
   <!-- Búsqueda -->
@@ -230,6 +209,14 @@
   </section>
 
 
+  <!-- Publicidad: cooperativas y rutas destacadas -->
+  @if (!busquedaRealizada) {
+    <app-rutas-destacadas
+      (elegir)="usarRutaDestacada($event)"
+    />
+  }
+
+
   <!-- Resultados -->
   @if (busquedaRealizada) {
 
@@ -386,6 +373,19 @@
                     {{ viaje.cooperativa }}
                   </span>
 
+                  @if (viaje.esDestacada) {
+
+                    <span
+                      class="badge
+                             text-bg-warning
+                             ms-2
+                             mb-2"
+                    >
+                      Publicidad
+                    </span>
+
+                  }
+
                   <h3
                     class="h5 fw-bold mb-2"
                   >
@@ -409,38 +409,43 @@
                   </p>
 
 
-                  <p
-                    class="text-secondary mb-1"
+                  <button
+                    type="button"
+                    class="btn btn-link p-0 small"
+                    (click)="alternarDetalles(viaje.viajeId)"
                   >
-                    <i
-                      class="bi
-                             bi-bus-front
-                             me-2"
-                    ></i>
+                    {{
+                      detallesVisibles(viaje.viajeId)
+                        ? 'Ver menos'
+                        : 'Ver más'
+                    }}
+                  </button>
 
-                    Unidad
-                    {{ viaje.numeroInternoBus }}
+                  @if (detallesVisibles(viaje.viajeId)) {
 
-                    ·
+                    <div class="mt-2 text-secondary small">
 
-                    {{ viaje.placaBus }}
-                  </p>
+                      <p class="mb-1">
+                        <i class="bi bi-bus-front me-2"></i>
+                        Unidad
+                        {{ viaje.numeroInternoBus }}
+                        ·
+                        {{ viaje.placaBus }}
+                      </p>
 
+                      <p class="mb-1">
+                        <i class="bi bi-people me-2"></i>
+                        Capacidad:
+                        {{ viaje.capacidadBus }}
+                        asientos
+                      </p>
 
-                  @if (
-                    viaje.codigoFrecuencia
-                  ) {
+                      <p class="mb-0">
+                        <i class="bi bi-building me-2"></i>
+                        {{ viaje.cooperativa }}
+                      </p>
 
-                    <p
-                      class="text-secondary
-                             small
-                             mb-0"
-                    >
-                      Frecuencia:
-                      {{
-                        viaje.codigoFrecuencia
-                      }}
-                    </p>
+                    </div>
 
                   }
 
@@ -456,7 +461,7 @@
                   <span
                     class="text-secondary small"
                   >
-                    Precio desde
+                    Desde
                   </span>
 
                   <h3
@@ -912,6 +917,104 @@
                   Selecciona un asiento
                   en el mapa.
                 </div>
+
+              }
+
+
+              @if (detalleSeleccion.length > 0) {
+
+                <div class="table-responsive mb-3">
+                  <table class="table table-sm align-middle small mb-0">
+                    <caption class="visually-hidden">Detalle del precio antes de confirmar</caption>
+                    <thead>
+                      <tr><th>Asiento</th><th class="text-end">Base</th><th class="text-end">Ajuste</th><th class="text-end">Precio</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (a of detalleSeleccion; track a.asientoBusId) {
+                        <tr>
+                          <td>{{ a.numero }} · {{ a.tipoAsiento }}</td>
+                          <td class="text-end">${{ a.precioBase | number:'1.2-2' }}</td>
+                          <td class="text-end">{{ a.recargoPorcentaje > 0 ? '+' : '' }}{{ a.recargoPorcentaje }} %</td>
+                          <td class="text-end">${{ a.precioFinal | number:'1.2-2' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr><th colspan="3">Total antes de otros descuentos</th><th class="text-end">${{ totalSeleccion | number:'1.2-2' }}</th></tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+              }
+
+
+              <p class="text-secondary small mb-3">
+                Puedes elegir hasta
+                {{ maxAsientosPorCompra }}
+                asientos en una sola compra. Toca un asiento
+                seleccionado para quitarlo.
+              </p>
+
+              @if (acompanantes.length > 0) {
+
+                <div class="mb-3">
+
+                  <h4 class="h6 fw-bold">
+                    Pasajeros adicionales
+                  </h4>
+
+                  @for (
+                    acompanante of acompanantes;
+                    track acompanante.asientoBusId
+                  ) {
+
+                    <div class="border rounded p-2 mb-2">
+
+                      <div class="small fw-semibold mb-2">
+                        Asiento
+                        {{ numeroAsiento(acompanante.asientoBusId) }}
+                      </div>
+
+                      <input
+                        type="text"
+                        class="form-control form-control-sm mb-2"
+                        inputmode="numeric"
+                        maxlength="10"
+                        placeholder="Cédula (10 dígitos)"
+                        [(ngModel)]="acompanante.documento"
+                        [name]="'doc' + acompanante.asientoBusId"
+                      />
+
+                      <input
+                        type="text"
+                        class="form-control form-control-sm mb-2"
+                        placeholder="Nombres"
+                        [(ngModel)]="acompanante.nombres"
+                        [name]="'nom' + acompanante.asientoBusId"
+                      />
+
+                      <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        placeholder="Apellidos"
+                        [(ngModel)]="acompanante.apellidos"
+                        [name]="'ape' + acompanante.asientoBusId"
+                      />
+
+                    </div>
+
+                  }
+
+                </div>
+
+              }
+
+              @if (seleccionadosIds.length > 1) {
+
+                <p class="fw-semibold mb-3">
+                  Total estimado:
+                  ${{ totalSeleccion | number:'1.2-2' }}
+                </p>
 
               }
 
