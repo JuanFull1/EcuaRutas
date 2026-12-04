@@ -79,6 +79,13 @@ export const routes: Routes = [
       },
 
       {
+        path: 'marcas-buses',
+        loadComponent: () =>
+          import('./admin/marcas-buses/marcas-buses-admin')
+            .then(m => m.MarcasBusesAdmin)
+      },
+
+      {
         path: 'roles',
 
         loadComponent: () =>

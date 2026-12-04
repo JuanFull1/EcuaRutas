@@ -128,6 +128,11 @@ export class Layout {
               icono: 'bi-building',
               ruta: '/admin/cooperativas'
             },
+            {
+              texto: 'Marcas de buses',
+              icono: 'bi-bus-front',
+              ruta: '/admin/marcas-buses'
+            },
 
             {
               texto: 'Roles',

@@ -1,0 +1,72 @@
+<div class="container-fluid py-4 marcas-admin">
+  <header class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h1 class="h3 mb-1"><i class="bi bi-tags me-2"></i>Marcas de buses</h1>
+      <p class="text-secondary mb-0">Catálogo central de marcas de chasis y carrocería.</p>
+    </div>
+    <a routerLink="/admin/inicio" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Volver</a>
+  </header>
+
+  @if (error(); as mensaje) { <div class="alert alert-danger" role="alert">{{ mensaje }}</div> }
+  @if (aviso(); as mensaje) { <div class="alert alert-success" role="status">{{ mensaje }}</div> }
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0"><div class="card-body p-4">
+        <h2 class="h5 mb-3">{{ editandoId() === null ? 'Nueva marca' : 'Editar marca' }}</h2>
+        <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+          <label for="tipoMarca" class="form-label">Catálogo</label>
+          <select id="tipoMarca" formControlName="tipo" class="form-select mb-3">
+            <option value="CHASIS">Chasis</option>
+            <option value="CARROCERIA">Carrocería</option>
+          </select>
+          <label for="nombreMarca" class="form-label">Nombre de marca *</label>
+          <input id="nombreMarca" formControlName="nombre" class="form-control"
+                 maxlength="100" placeholder="Ej. Hino o Marcopolo" />
+          @if (form.controls.nombre.invalid && form.controls.nombre.touched) {
+            <p class="text-danger small mt-2">Escriba entre 2 y 100 caracteres.</p>
+          }
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+              {{ editandoId() === null ? 'Agregar marca' : 'Guardar cambios' }}
+            </button>
+            @if (editandoId() !== null) {
+              <button type="button" class="btn btn-outline-secondary" (click)="cancelar()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </div></div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0"><div class="card-body p-4">
+        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+          <h2 class="h5 mb-0">Marcas registradas</h2>
+          <button class="btn btn-sm btn-outline-primary" type="button" (click)="cargar()">Actualizar</button>
+        </div>
+        <div class="table-responsive"><table class="table align-middle">
+          <thead><tr><th>Tipo</th><th>Marca</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            @if (cargando()) { <tr><td colspan="4" class="text-center">Cargando...</td></tr> }
+            @for (marca of marcas(); track marca.id) {
+              <tr>
+                <td>{{ marca.tipo === 'CHASIS' ? 'Chasis' : 'Carrocería' }}</td>
+                <td class="fw-semibold">{{ marca.nombre }}</td>
+                <td><span class="badge" [class]="marca.activo ? 'text-bg-success' : 'text-bg-secondary'">
+                  {{ marca.activo ? 'Activa' : 'Inactiva' }}</span></td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-primary me-2" [disabled]="guardando()" (click)="editar(marca)">Editar</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="guardando()" (click)="cambiarEstado(marca)">
+                    {{ marca.activo ? 'Desactivar' : 'Reactivar' }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              @if (!cargando()) { <tr><td colspan="4" class="text-center text-secondary">Aún no hay marcas.</td></tr> }
+            }
+          </tbody>
+        </table></div>
+        <p class="small text-secondary mb-0">Desactivar una marca evita nuevas selecciones, sin borrar su historial en buses.</p>
+      </div></div>
+    </div>
+  </div>
+</div>

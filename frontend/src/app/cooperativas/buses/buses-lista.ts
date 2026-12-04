@@ -30,6 +30,10 @@ export class BusesLista implements OnInit {
     this.cargar();
   }
 
+  fotoBus(url: string | null): string | null {
+    return this.busService.resolverFoto(url);
+  }
+
   claseEstado(estado: EstadoBus): string {
     switch (estado) {
       case 'ACTIVO':

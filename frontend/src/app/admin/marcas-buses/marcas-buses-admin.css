@@ -1,0 +1,7 @@
+.marcas-admin { max-width: 1250px; margin-inline: auto; }
+.marcas-admin .card { border-radius: 1rem; }
+.marcas-admin .form-control, .marcas-admin .form-select { min-height: 2.65rem; }
+@media (max-width: 576px) {
+  .marcas-admin { padding-inline: .75rem; }
+  .marcas-admin .btn { font-size: .85rem; }
+}

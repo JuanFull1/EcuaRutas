@@ -16,3 +16,7 @@
   max-height: 12rem;
   object-fit: cover;
 }
+
+.foto-vista { min-height: 9rem; background: var(--f-fondo, #f4f6f9); }
+.foto-vista img { object-fit: contain; max-height: 13rem; }
+@media (max-width: 576px) { .foto-vista { min-height: 10rem; } }

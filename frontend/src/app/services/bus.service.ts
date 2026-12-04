@@ -52,6 +52,20 @@ export class BusService {
     return this.http.put<Bus>(`${this.url}/${id}`, request);
   }
 
+  subirFoto(id: number, archivo: File): Observable<{ fotoUrl: string }> {
+    const datos = new FormData();
+    datos.append('archivo', archivo, archivo.name);
+    return this.http.post<{ fotoUrl: string }>(`${this.url}/${id}/foto`, datos);
+  }
+
+  resolverFoto(fotoUrl: string | null | undefined): string | null {
+    if (!fotoUrl) return null;
+    if (/^https?:\/\//i.test(fotoUrl)) return fotoUrl;
+    if (fotoUrl.startsWith('/uploads/buses/'))
+      return API_URL.replace(/\/api\/?$/, '') + fotoUrl;
+    return null;
+  }
+
   darDeBaja(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
