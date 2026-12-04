@@ -80,6 +80,21 @@ export class AuthService {
       );
   }
 
+  registrarCliente(datos: {
+    cedula: string;
+    nombres: string;
+    apellidos: string;
+    correo: string;
+    telefono: string | null;
+    password: string;
+  }): Observable<unknown> {
+
+    return this.http.post(
+      `${this.apiUrl}/registro`,
+      datos
+    );
+  }
+
   logout(): void {
 
     this.cerrarSesionLocal();

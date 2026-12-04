@@ -151,6 +151,11 @@ public class PlantillaService : IPlantillaService
         if (plantilla is null)
             return null;
 
+        if (plantilla.TieneBanio != request.TieneBanio &&
+            await ProteccionBoletosVendidos.EnPlantillaAsync(_db, id, ct))
+            throw new ConflictoException(
+                "No se puede modificar la configuracion de esta plantilla: existen boletos vendidos.");
+
         plantilla.Nombre = request.Nombre.Trim();
         plantilla.TieneBanio = request.TieneBanio;
         await _db.SaveChangesAsync(ct);
@@ -164,6 +169,10 @@ public class PlantillaService : IPlantillaService
 
         if (plantilla is null)
             return false;
+
+        if (await ProteccionBoletosVendidos.EnPlantillaAsync(_db, id, ct))
+            throw new ConflictoException(
+                "No se puede desactivar la plantilla porque existen boletos vendidos asociados.");
 
         plantilla.Activa = false;
         await _db.SaveChangesAsync(ct);
@@ -188,6 +197,10 @@ public class PlantillaService : IPlantillaService
     {
         var plantilla = await _db.PlantillasBus.FirstOrDefaultAsync(p => p.Id == plantillaId, ct);
         if (plantilla is null) return null;
+
+        if (await ProteccionBoletosVendidos.EnPlantillaAsync(_db, plantillaId, ct))
+            throw new ConflictoException(
+                "No se puede cambiar la distribucion de asientos: existen boletos vendidos.");
 
         var errores = DisposicionPlantillaValidator.Validar(plantilla.Pisos, asientos);
         if (errores.Count > 0)
@@ -237,6 +250,13 @@ public class PlantillaService : IPlantillaService
         var bus = await _db.Buses.FirstOrDefaultAsync(b => b.Id == busId, ct);
         if (bus is null) return false;
 
+        if (bus.PlantillaId == plantillaId)
+            return true;
+
+        if (await ProteccionBoletosVendidos.EnBusAsync(_db, busId, ct))
+            throw new ConflictoException(
+                "No se puede cambiar la plantilla de este bus: existen boletos vendidos.");
+
         var existePlantilla = await _db.PlantillasBus.AnyAsync(p => p.Id == plantillaId, ct);
         if (!existePlantilla) return false;
 
@@ -246,6 +266,10 @@ public class PlantillaService : IPlantillaService
 
         if (plantillaAsientos.Count == 0)
             throw new ConflictoException("La plantilla no tiene asientos definidos.");
+
+        if (await ProteccionBoletosVendidos.HayReferenciasDeAsientosAsync(_db, busId, ct))
+            throw new ConflictoException(
+                "No se pueden recrear asientos vinculados a reservas, ventas o abordajes.");
 
         var anteriores = await _db.AsientosBus
             .Where(a => a.BusId == busId)

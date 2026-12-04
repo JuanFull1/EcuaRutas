@@ -1,0 +1,185 @@
+<!-- [CAMBIO] ECR-GEN-0004 V2. Portada publica de la release 1.1.0. -->
+<header class="er-topbar">
+  <div class="er-topbar-inner">
+    <a class="er-brand" routerLink="/" aria-label="EcuaRutas, página principal">
+      <span class="er-brand-mark"><i class="bi bi-bus-front-fill" aria-hidden="true"></i></span>
+      <span>Ecua<span>Rutas</span></span>
+    </a>
+    <nav class="er-toplinks" aria-label="Navegación principal">
+      <a class="er-link-explorar" href="#buscar">Buscar viajes</a>
+      <a class="er-link-explorar" href="#salidas">Próximas salidas</a>
+      <a class="er-link-explorar" href="#destinos">Destinos</a>
+      <a class="er-login-link" routerLink="/login">Ingresar</a>
+      <a class="er-signup-link" routerLink="/registro">Crear cuenta</a>
+    </nav>
+  </div>
+</header>
+
+<main class="er-portal">
+  <div class="er-intro">
+    <h1>Encuentra tu próximo destino</h1>
+    <p>Explora Ecuador, consulta opciones de transporte y compra tus pasajes sin complicaciones.</p>
+  </div>
+
+  <section class="er-hero" aria-label="Viaja por Ecuador, carretera y volcán Chimborazo">
+    <div class="er-hero-contenido">
+      <span class="er-eyebrow"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Explora Ecuador</span>
+      <h2>Viaja por <strong>Ecuador</strong></h2>
+      <p>De la Sierra a la Costa, encuentra tu camino. Compara salidas reales y elige tu asiento.</p>
+      <a class="er-hero-boton" href="#buscar">Buscar mi viaje <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="er-hero-pie"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Explora sin iniciar sesión <span aria-hidden="true">·</span> Paga con tu cuenta al reservar</div>
+  </section>
+
+  <section id="buscar" class="er-busqueda-publica er-buscador-capsula" aria-labelledby="er-busqueda-titulo">
+    <div class="er-busqueda-encabezado">
+      <span><i class="bi bi-search" aria-hidden="true"></i> ENCUENTRA TU VIAJE</span>
+      <h2 id="er-busqueda-titulo">¿A dónde te gustaría ir?</h2>
+    </div>
+    <app-buscar-viajes />
+
+    <!-- [CAMBIO] ECR-GEN-0004 V3: cartelera sin filtros, de todas las cooperativas. -->
+    <div class="er-cartelera" aria-live="polite">
+      <div class="er-cartelera-cabecera">
+        <div>
+          <span class="er-kicker"><i class="bi bi-calendar2-week" aria-hidden="true"></i> SALIDAS DISPONIBLES</span>
+          <h3>{{ periodoMostrado === 'SEMANA' ? 'Viajes de los próximos 7 días' : 'Viajes disponibles hoy' }}</h3>
+          <p>Consulta las salidas reales de todas las cooperativas sin elegir filtros.</p>
+        </div>
+        @if (salidas.length > 0) {
+          <span class="er-cartelera-total">{{ salidas.length }} {{ salidas.length === 1 ? 'viaje' : 'viajes' }}</span>
+        }
+      </div>
+      @if (cargandoSalidas) {
+        <div class="er-cartelera-vacio" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Cargando viajes disponibles...</div>
+      } @else if (salidas.length > 0) {
+        <div class="er-cartelera-grid">
+          @for (salida of salidas; track salida.viaje.viajeId) {
+            <article class="er-cartelera-viaje">
+              <div class="er-cartelera-trayecto">
+                <span class="er-cartelera-cooperativa"><i class="bi bi-bus-front" aria-hidden="true"></i> {{ salida.viaje.cooperativa }}</span>
+                <h4>{{ salida.origen }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ salida.destino }}</h4>
+                <p><i class="bi bi-clock" aria-hidden="true"></i> {{ salida.viaje.salidaProgramada | date:'dd/MM/yyyy HH:mm' }}</p>
+              </div>
+              <div class="er-cartelera-accion">
+                <span class="er-cartelera-precio">Desde <strong>${{ salida.viaje.precioBase | number:'1.2-2' }}</strong></span>
+                <button type="button" (click)="consultarSalida(salida)">Ver asientos <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="er-cartelera-vacio"><i class="bi bi-calendar-x" aria-hidden="true"></i> {{ avisoSalidas || 'No hay salidas disponibles. Puedes usar el buscador.' }}</div>
+      }
+    </div>
+
+  </section>
+
+  <section id="cooperativas" class="er-seccion er-cooperativas" aria-labelledby="er-coop-titulo">
+    <div class="er-seccion-cabecera">
+      <div><span class="er-kicker"><i class="bi bi-bus-front" aria-hidden="true"></i> TRANSPORTE INTERPROVINCIAL</span>
+        <h2 id="er-coop-titulo">Cooperativas con salidas próximas</h2>
+        <p>Consulta los servicios encontrados en la búsqueda pública de trayectos destacados.</p>
+      </div>
+      <a href="#buscar" class="er-ver-todas">Buscar más <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+
+    @if (cargandoDestinos || cargandoSalidas) {
+      <div class="er-estado" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Consultando salidas reales...</div>
+    } @else if (cooperativas.length > 0) {
+      <div class="er-coop-grid">
+        @for (coop of cooperativas; track coop.nombre) {
+          <article class="er-coop-card">
+            <div class="er-coop-imagen">
+              <img [src]="coop.salida.imagen" alt="Paisaje ilustrativo del destino" loading="lazy" (error)="ocultarImagen($event)">
+              <span class="er-coop-sello"><i class="bi bi-bus-front-fill" aria-hidden="true"></i> Cooperativa</span>
+            </div>
+            <div class="er-coop-cuerpo">
+              <h3>{{ coop.nombre }}</h3>
+              <p><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ coop.salida.origen }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ coop.salida.destino }}</p>
+              <button type="button" (click)="consultarSalida(coop.salida)">Ver horarios <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="er-estado er-sin-datos"><i class="bi bi-bus-front" aria-hidden="true"></i>
+        <div><strong>Explora las cooperativas desde el buscador</strong><p>Al consultar origen, destino y fecha verás las cooperativas disponibles para ese viaje.</p></div>
+        <a href="#buscar">Consultar viajes</a>
+      </div>
+    }
+  </section>
+
+  <section id="salidas" class="er-seccion er-salidas" aria-labelledby="er-salidas-titulo">
+    <div class="er-seccion-cabecera">
+      <div><span class="er-kicker"><i class="bi bi-ticket-perforated" aria-hidden="true"></i> SALIDAS REALES</span>
+        <h2 id="er-salidas-titulo">Próximos viajes para descubrir</h2>
+        <p>Una selección de trayectos y fechas próximas. Todos los horarios y precios se consultan desde EcuaRutas.</p>
+      </div>
+      <a href="#buscar" class="er-ver-todas">Ver buscador <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    @if (cargandoDestinos || cargandoSalidas) {
+      <div class="er-estado" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Buscando salidas...</div>
+    } @else if (salidas.length > 0) {
+      <div class="er-salidas-grid">
+        @for (salida of salidas.slice(0, 8); track salida.viaje.viajeId + '-' + salida.origenId + '-' + salida.destinoId) {
+          <article class="er-salida-card">
+            <div class="er-salida-foto"><img [src]="salida.imagen" alt="Paisaje ilustrativo del destino" loading="lazy" (error)="ocultarImagen($event)"></div>
+            <div class="er-salida-info">
+              <span class="er-salida-coop">{{ salida.viaje.cooperativa }}</span>
+              <h3>{{ salida.origen }} <i class="bi bi-arrow-right" aria-hidden="true"></i> {{ salida.destino }}</h3>
+              <p><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ salida.viaje.salidaProgramada | date:'dd/MM/yyyy HH:mm' }}</p>
+              <button type="button" class="er-salida-ver" (click)="consultarSalida(salida)">Consultar asientos <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            </div>
+            <div class="er-salida-precio"><span>Desde</span><strong>${{ salida.viaje.precioBase | number:'1.2-2' }}</strong></div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="er-estado er-sin-datos"><i class="bi bi-calendar2-week" aria-hidden="true"></i>
+        <div><strong>No encontramos salidas en esta selección inicial.</strong><p>{{ avisoSalidas || 'Elige la ruta y fecha que prefieras para consultar todos los resultados disponibles en el buscador.' }}</p></div>
+        <a href="#buscar">Buscar otra fecha</a>
+      </div>
+    }
+  </section>
+
+  <section id="destinos" class="er-seccion er-destinos" aria-labelledby="er-destinos-titulo">
+    <div class="er-seccion-cabecera">
+      <div><span class="er-kicker"><i class="bi bi-images" aria-hidden="true"></i> RINCONES DEL ECUADOR</span>
+        <h2 id="er-destinos-titulo">Destinos que inspiran</h2>
+        <p>Descubre lugares del país. Las fotografías son ilustrativas y no garantizan salidas disponibles.</p>
+      </div>
+    </div>
+    <div class="er-destinos-grid">
+      @for (destino of destinos; track destino.ciudad) {
+        <button type="button" class="er-destino" (click)="elegirDestino(destino)" [attr.aria-label]="'Explorar destino ' + destino.ciudad">
+          <img [src]="destino.imagen" alt="" loading="lazy" (error)="ocultarImagen($event)">
+          <span class="er-destino-sombra"></span>
+          <span class="er-destino-etiqueta">{{ destino.zona }}</span>
+          <span class="er-destino-texto"><strong>{{ destino.ciudad }}</strong><span>{{ destino.descripcion }}</span></span>
+          <i class="bi bi-arrow-up-right-circle-fill er-destino-flecha" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+
+    @if (ciudadesDisponibles.length > 0) {
+      <div class="er-otros-destinos">
+        <span>Otros lugares de tu red</span>
+        <div>
+          @for (ciudad of ciudadesDisponibles; track ciudad) {
+            <button type="button" (click)="irAlBuscador()">{{ ciudad }}</button>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="er-pasos" aria-labelledby="er-pasos-titulo">
+    <div><i class="bi bi-search" aria-hidden="true"></i><strong>1. Encuentra tu salida</strong><p>Consulta rutas, horarios y precios.</p></div>
+    <div><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i><strong>2. Escoge tu asiento</strong><p>Revisa la disponibilidad antes de pagar.</p></div>
+    <div><i class="bi bi-person-check" aria-hidden="true"></i><strong>3. Continúa tu compra</strong><p>Inicia sesión o crea tu cuenta al reservar.</p></div>
+  </section>
+
+  <section class="er-cierre"><div><span>Tu próximo viaje comienza aquí</span><h2>Conoce más de Ecuador con EcuaRutas</h2></div><a routerLink="/registro">Crear cuenta <i class="bi bi-arrow-right" aria-hidden="true"></i></a></section>
+</main>
+<footer class="er-footer"><span><i class="bi bi-bus-front-fill" aria-hidden="true"></i> EcuaRutas</span><span>Viaja por Ecuador. Consulta horarios reales antes de comprar.</span><a href="/images/portal/LICENCIAS.txt" target="_blank" rel="noopener noreferrer">Créditos fotográficos</a></footer>

@@ -203,6 +203,18 @@
 
           </form>
 
+          <p class="text-center mt-4 mb-1">
+            ¿No tienes cuenta?
+            <a
+              routerLink="/registro"
+              [queryParams]="returnUrl ? { returnUrl: returnUrl } : null"
+            >Crear cuenta</a>
+          </p>
+
+          <p class="text-center mb-0">
+            <a routerLink="/">Volver al buscador de pasajes</a>
+          </p>
+
         </div>
 
       </div>
