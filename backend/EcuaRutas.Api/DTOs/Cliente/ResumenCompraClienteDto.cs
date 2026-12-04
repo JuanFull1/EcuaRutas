@@ -11,6 +11,8 @@ public class ResumenCompraClienteDto
 
     public string Estado { get; set; } = string.Empty;
 
+    public string? EstadoPago { get; set; }
+
     public string Canal { get; set; } = string.Empty;
 
     public decimal Subtotal { get; set; }

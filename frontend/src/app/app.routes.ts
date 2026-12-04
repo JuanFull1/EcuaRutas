@@ -140,6 +140,13 @@ export const routes: Routes = [
       },
 
       {
+        path: 'oficinistas',
+        loadComponent: () =>
+          import('./cooperativas/oficinistas/oficinistas-cooperativa')
+            .then(m => m.OficinistasCooperativa)
+      },
+
+      {
         path: 'buses/nuevo',
 
         loadComponent: () =>
@@ -531,9 +538,28 @@ export const routes: Routes = [
   },
 
   {
+    path: 'registro',
+
+    loadComponent: () =>
+      import(
+        './auth/registro/registro'
+      )
+        .then(
+          m => m.Registro
+        )
+  },
+
+  {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+
+    loadComponent: () =>
+      import(
+        './portal/portal'
+      )
+        .then(
+          m => m.Portal
+        )
   },
 
   {

@@ -142,6 +142,10 @@ public class ClienteService
                 Codigo = v.Codigo,
                 ViajeId = v.ViajeId,
                 Estado = v.Estado,
+                EstadoPago = v.Pagos
+                    .OrderByDescending(p => p.Id)
+                    .Select(p => p.Estado)
+                    .FirstOrDefault(),
                 Canal = v.Canal,
                 Subtotal = v.Subtotal,
                 DescuentoTotal = v.DescuentoTotal,

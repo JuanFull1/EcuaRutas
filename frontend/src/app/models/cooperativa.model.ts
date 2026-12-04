@@ -34,6 +34,7 @@ export interface ActualizarCooperativaAdmin {
 
 export interface ActualizarMiCooperativa {
   nombre: string;
+  ruc: string | null;
   descripcion: string | null;
   telefono: string | null;
   correo: string | null;

@@ -360,6 +360,60 @@ export class HojaRutaMatrizPagina implements OnInit {
       return;
     }
 
+    for (const op of ops) {
+      if (op.hojaId === null) {
+        continue;
+      }
+
+      const firmaAnterior = this.firmas.get(op.fecha);
+
+      if (!firmaAnterior) {
+        this.error = 'Recarga la planificacion antes de guardar.';
+        return;
+      }
+
+      const original = JSON.parse(firmaAnterior) as {
+        s: [number, number | null][];
+      };
+
+      const anteriores = new Map(original.s);
+
+      const sustituciones = op.detalles.filter(detalle => {
+        if (detalle.tipoAsignacion !== 'SERVICIO' ||
+            detalle.frecuenciaId === null) {
+          return false;
+        }
+
+        const busAnterior = anteriores.get(detalle.frecuenciaId);
+
+        return busAnterior !== null &&
+          busAnterior !== undefined &&
+          busAnterior !== detalle.busId;
+      });
+
+      if (sustituciones.length === 0) {
+        continue;
+      }
+
+      const motivo = window.prompt(
+        `Indica el motivo de la sustitucion de buses del ${op.fecha}:`
+      )?.trim();
+
+      if (!motivo) {
+        this.error = 'Debes indicar el motivo de la sustitucion.';
+        return;
+      }
+
+      if (motivo.length > 400) {
+        this.error = 'El motivo no puede superar 400 caracteres.';
+        return;
+      }
+
+      sustituciones.forEach(detalle => {
+        detalle.observacion = motivo;
+      });
+    }
+
     this.guardando = true;
     this.error = '';
     this.mensaje = '';
