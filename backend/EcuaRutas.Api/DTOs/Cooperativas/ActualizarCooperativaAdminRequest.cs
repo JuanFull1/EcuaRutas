@@ -1,3 +1,4 @@
+using EcuaRutas.Api.Validaciones;
 using System.ComponentModel.DataAnnotations;
 
 namespace EcuaRutas.Api.DTOs.Cooperativas;
@@ -17,5 +18,6 @@ public class ActualizarCooperativaAdminRequest
         20,
         ErrorMessage = "El RUC no puede superar los 20 caracteres."
     )]
+    [RucEcuatoriano]
     public string? Ruc { get; set; }
 }
