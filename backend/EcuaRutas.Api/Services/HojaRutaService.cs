@@ -86,7 +86,7 @@ public class HojaRutaService : IHojaRutaService
             throw new ReglaNegocioException(400,
                 $"Hay {frecIds.Count} frecuencias y solo {busIds.Count} buses activos en el grupo.");
 
-        var horas = await ObtenerHorasFrecuenciasAsync(cooperativaId, frecIds, ct);
+        var horas = await ObtenerHorasFrecuenciasAsync(cooperativaId, dto.GrupoBusId, frecIds, ct);
 
         var existentes = await _db.HojasRuta.AsNoTracking()
             .Where(h => h.GrupoBusId == dto.GrupoBusId && h.Fecha >= inicio && h.Fecha <= fin)
@@ -321,15 +321,18 @@ private static HojaRutaDto MapearADto(HojasRutum h) => new(
     }
 
     private async Task<Dictionary<long, TimeOnly>> ObtenerHorasFrecuenciasAsync(
-        long cooperativaId, IReadOnlyCollection<long> frecuenciaIds, CancellationToken ct)
+        long cooperativaId, long? grupoBusId, IReadOnlyCollection<long> frecuenciaIds, CancellationToken ct)
     {
         var ids = frecuenciaIds.Distinct().ToList();
         var frecuencias = await _db.Frecuencias.AsNoTracking()
             .Where(f => ids.Contains(f.Id) && f.CooperativaId == cooperativaId && f.Activa == true)
-            .Select(f => new { f.Id, f.HoraSalida })
+            .Select(f => new { f.Id, f.HoraSalida, f.GrupoBusId })
             .ToListAsync(ct);
         if (frecuencias.Count != ids.Count)
             throw new ReglaNegocioException(400, "Alguna frecuencia no existe, está inactiva o es de otra cooperativa.");
+
+        if (frecuencias.Any(f => f.GrupoBusId != null && f.GrupoBusId != grupoBusId))
+            throw new ReglaNegocioException(400, "Alguna frecuencia pertenece a otro grupo de buses.");
 
         return frecuencias.ToDictionary(f => f.Id, f => f.HoraSalida);
     }
@@ -350,7 +353,7 @@ private static HojaRutaDto MapearADto(HojasRutum h) => new(
 
         var frecIds = dto.Detalles.Where(d => d.FrecuenciaId is not null)
             .Select(d => d.FrecuenciaId!.Value).ToList();
-        return await ObtenerHorasFrecuenciasAsync(cooperativaId, frecIds, ct);
+        return await ObtenerHorasFrecuenciasAsync(cooperativaId, dto.GrupoBusId, frecIds, ct);
     }
 
     private async Task GuardarCambiosAsync(CancellationToken ct)
