@@ -11,6 +11,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../services/auth.service';
+import { cedulaEcuadorValidador, contrasenaSeguraValidador, telefonoValidador } from '../../shared/validaciones/validaciones-ecuarutas';
 
 function passwordsIguales(grupo: AbstractControl): ValidationErrors | null {
   const password = grupo.get('password')?.value;
@@ -23,7 +24,7 @@ function passwordsIguales(grupo: AbstractControl): ValidationErrors | null {
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './registro.html',
-  styleUrl: '../login/login.css'
+  styleUrl: './registro.css'
 })
 export class Registro {
 
@@ -38,17 +39,17 @@ export class Registro {
 
   readonly formulario = this.fb.nonNullable.group(
     {
-      cedula: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
+      cedula: ['', [Validators.required, cedulaEcuadorValidador]],
       nombres: ['', [Validators.required, Validators.maxLength(100)]],
       apellidos: ['', [Validators.required, Validators.maxLength(100)]],
       correo: ['', [Validators.required, Validators.email]],
-      telefono: ['', [Validators.pattern(/^\d{7,15}$/)]],
+      telefono: ['', [telefonoValidador]],
       password: [
         '',
         [
           Validators.required,
           Validators.minLength(8),
-          Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).+$/)
+          contrasenaSeguraValidador
         ]
       ],
       confirmar: ['', Validators.required]
@@ -118,6 +119,7 @@ export class Registro {
           } else {
             this.error =
               error.error?.message ??
+              Object.values((error.error?.errors ?? {}) as Record<string, string[]>)[0]?.[0] ??
               'No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo.';
           }
 

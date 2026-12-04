@@ -184,6 +184,7 @@
                 formControlName="telefono"
                 placeholder="Ej. 032000000"
               >
+              <div *ngIf="formulario.controls.telefono.touched && formulario.controls.telefono.hasError('telefono')" class="text-danger small mt-1">El telefono debe tener entre 7 y 15 digitos.</div>
 
             </div>
 
