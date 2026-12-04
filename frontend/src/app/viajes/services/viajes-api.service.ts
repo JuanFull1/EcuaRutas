@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { EstadoViaje, FiltroViajes, Viaje } from '../models/viaje.model';
+import { EstadoViaje, FiltroViajes, UsuarioBus, Viaje } from '../models/viaje.model';
 
 const API = 'http://localhost:5268/api';
 
@@ -21,6 +21,10 @@ export class ViajesApiService {
 
   cambiarEstado(id: number, estado: EstadoViaje): Observable<Viaje> {
     return this.http.patch<Viaje>(`${this.url}/${id}/estado`, { estado });
+  }
+
+  listarUsuariosBus(): Observable<UsuarioBus[]> {
+    return this.http.get<UsuarioBus[]>(`${this.url}/usuarios-bus`);
   }
 
   reasignarUsuarioBus(id: number, usuarioBusId: number): Observable<Viaje> {

@@ -319,6 +319,11 @@ public partial class EcuaRutasDbContext : DbContext
             entity.Property(e => e.ResolucionAntId).HasColumnName("resolucion_ant_id");
             entity.Property(e => e.RutaId).HasColumnName("ruta_id");
 
+            entity.Property(e => e.GrupoBusId).HasColumnName("grupo_bus_id");
+            entity.HasOne<GruposBuse>().WithMany()
+                .HasForeignKey(e => e.GrupoBusId)
+                .HasConstraintName("frecuencias_grupo_bus_id_fkey");
+
             entity.HasOne(d => d.Cooperativa).WithMany(p => p.Frecuencia)
                 .HasForeignKey(d => d.CooperativaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)

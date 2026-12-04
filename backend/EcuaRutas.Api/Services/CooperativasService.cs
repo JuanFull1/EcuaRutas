@@ -242,6 +242,7 @@ public class CooperativasService
             NormalizarTexto(
                 request.Ruc
             );
+        ValidadorRucCooperativa.Validar(ruc);
 
         if (
             string.IsNullOrWhiteSpace(
@@ -441,6 +442,7 @@ public class CooperativasService
             NormalizarTexto(
                 request.Ruc
             );
+        ValidadorRucCooperativa.Validar(ruc);
 
         if (
             string.IsNullOrWhiteSpace(
@@ -574,6 +576,13 @@ public class CooperativasService
             );
         }
 
+        var ruc = NormalizarTexto(request.Ruc);
+        ValidadorRucCooperativa.Validar(ruc);
+        if (ruc != null && await _context.Cooperativas
+            .AnyAsync(c => c.Id != cooperativaId && c.Ruc == ruc))
+        {
+            throw new InvalidOperationException("Ya existe una cooperativa con ese RUC.");
+        }
         var redesSociales =
             NormalizarJson(
                 request.RedesSociales
@@ -601,6 +610,7 @@ public class CooperativasService
 
         cooperativa.Nombre =
             nombre;
+        cooperativa.Ruc = ruc;
 
         cooperativa.Descripcion =
             NormalizarTexto(
@@ -730,6 +740,11 @@ public class CooperativasService
                 "El archivo seleccionado no corresponde a una imagen válida."
             );
         }
+
+        await ValidadorLogoCooperativa.ValidarAsync(
+            archivo,
+            extension
+        );
 
         var webRoot =
             Path.Combine(

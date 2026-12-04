@@ -1,4 +1,5 @@
 <div class="container-fluid px-0">
+  <app-secciones-frecuencias />
   <section class="bg-white border rounded-4 p-4 mb-4">
     <span class="badge text-bg-primary mb-3">Cooperativa</span>
     <h1 class="h3 fw-bold">Gestión de frecuencias</h1>
@@ -22,7 +23,7 @@
     }
     @if (cargandoDetalle()) { <p role="status"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando frecuencia...</p> }
     @if (formularioVisible()) {
-      <app-frecuencia-formulario [frecuencia]="seleccionada()" [cooperativas]="cooperativas()" [rutas]="rutas()" [resoluciones]="resoluciones()"
+      <app-frecuencia-formulario [frecuencia]="seleccionada()" [cooperativas]="cooperativas()" [grupos]="grupos()" [rutas]="rutas()" [resoluciones]="resoluciones()"
         [cargandoCatalogos]="cargandoCatalogos()" [erroresCatalogos]="erroresCatalogos()" [autorizado]="puedeGestionar()"
         [guardando]="guardando()" [error]="errorFormulario()" (guardarFrecuencia)="guardar($event)" (cancelar)="cerrarPanel()" (reintentarCatalogos)="cargarCatalogos()" />
     }
@@ -32,6 +33,7 @@
         <dl class="row mb-0 detalle">
           <dt class="col-12 col-sm-4">Código</dt><dd class="col-12 col-sm-8">{{ actual.codigo || 'Sin código' }}</dd>
           <dt class="col-12 col-sm-4">Cooperativa</dt><dd class="col-12 col-sm-8">{{ nombreCooperativa(actual.cooperativaId) }} · #{{ actual.cooperativaId }}</dd>
+          <dt class="col-12 col-sm-4">Grupo de buses</dt><dd class="col-12 col-sm-8">{{ nombreGrupo(actual.grupoBusId) }}</dd>
           <dt class="col-12 col-sm-4">Ruta</dt><dd class="col-12 col-sm-8">{{ nombreRuta(actual.rutaId) }} · #{{ actual.rutaId }}</dd>
           <dt class="col-12 col-sm-4">Resolución ANT</dt><dd class="col-12 col-sm-8">{{ numeroResolucion(actual.resolucionAntId) }} · #{{ actual.resolucionAntId }}</dd>
           <dt class="col-12 col-sm-4">Hora de salida</dt><dd class="col-12 col-sm-8">{{ actual.horaSalida }}</dd>
@@ -57,10 +59,10 @@
         <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de frecuencias, desplazamiento horizontal disponible">
           <table class="table table-hover align-middle mb-0">
             <caption class="visually-hidden">Frecuencias con cooperativa, ruta, resolución ANT, horario, estado y acciones.</caption>
-            <thead class="table-light"><tr><th scope="col">Código</th><th scope="col">Cooperativa</th><th scope="col">Ruta</th><th scope="col">Resolución ANT</th><th scope="col">Hora de salida</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+            <thead class="table-light"><tr><th scope="col">Código</th><th scope="col">Cooperativa</th><th scope="col">Grupo</th><th scope="col">Ruta</th><th scope="col">Resolución ANT</th><th scope="col">Hora de salida</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
             <tbody>@for (frecuencia of filasPagina(); track frecuencia.id) {
               <tr><th scope="row">{{ frecuencia.codigo || 'Sin código' }}<span class="d-block small text-secondary">#{{ frecuencia.id }}</span></th>
-                <td>{{ nombreCooperativa(frecuencia.cooperativaId) }}</td><td>{{ nombreRuta(frecuencia.rutaId) }}</td><td>{{ numeroResolucion(frecuencia.resolucionAntId) }}</td><td class="text-nowrap">{{ frecuencia.horaSalida }}</td>
+                <td>{{ nombreCooperativa(frecuencia.cooperativaId) }}</td><td><span class="badge" [class]="frecuencia.grupoBusId ? 'text-bg-info' : 'text-bg-warning'">{{ nombreGrupo(frecuencia.grupoBusId) }}</span></td><td>{{ nombreRuta(frecuencia.rutaId) }}</td><td>{{ numeroResolucion(frecuencia.resolucionAntId) }}</td><td class="text-nowrap">{{ frecuencia.horaSalida }}</td>
                 <td><span class="badge" [class.text-bg-success]="frecuencia.activa" [class.text-bg-secondary]="!frecuencia.activa">{{ frecuencia.activa ? 'Activa' : 'Inactiva' }}</span></td>
                 <td><div class="d-flex flex-wrap gap-2 acciones">
                   <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="ocupado() || panelAbierto()" [attr.aria-label]="'Consultar ' + identificar(frecuencia)" (click)="abrir(frecuencia, 'consultar')">Consultar</button>

@@ -27,10 +27,14 @@ public class ViajeService : IViajeService
         if (bus.Estado != EstadosBus.Activo)
             throw new ReglaNegocioException(400, "El bus no está ACTIVO.");
 
-        var frecuenciaValida = await _db.Frecuencias.AsNoTracking()
-            .AnyAsync(f => f.Id == dto.FrecuenciaId && f.CooperativaId == bus.CooperativaId && f.Activa == true, ct);
-        if (!frecuenciaValida)
+        var frecuencia = await _db.Frecuencias.AsNoTracking()
+            .Where(f => f.Id == dto.FrecuenciaId && f.CooperativaId == bus.CooperativaId && f.Activa == true)
+            .Select(f => new { f.GrupoBusId })
+            .FirstOrDefaultAsync(ct);
+        if (frecuencia is null)
             throw new ReglaNegocioException(400, "La frecuencia no existe, está inactiva o es de otra cooperativa.");
+        if (frecuencia.GrupoBusId is not null && frecuencia.GrupoBusId != bus.GrupoBusId)
+            throw new ReglaNegocioException(400, "El bus no pertenece al grupo asignado a la frecuencia.");
 
         if (dto.HojaRutaDetalleId is long detalleId)
             await ValidarDetalleAsync(detalleId, bus, dto.FrecuenciaId, ct);
@@ -168,6 +172,15 @@ public class ViajeService : IViajeService
         await GuardarCambiosAsync(ct);
         return Mapear(viaje);
     }
+
+    public async Task<IReadOnlyList<UsuarioBusDto>> ListarUsuariosBusAsync(
+        long? cooperativaContexto, CancellationToken ct = default)
+        => await _db.Usuarios.AsNoTracking()
+            .Where(u => u.Activo == true && u.Rol.Codigo == RolBus
+                && (cooperativaContexto == null || u.CooperativaId == cooperativaContexto))
+            .OrderBy(u => u.Apellidos).ThenBy(u => u.Nombres)
+            .Select(u => new UsuarioBusDto(u.Id, u.Nombres, u.Apellidos))
+            .ToListAsync(ct);
 
     public async Task<ViajeDto> ReasignarUsuarioBusAsync(
         long id, ReasignarUsuarioBusDto dto, long? cooperativaContexto, CancellationToken ct = default)

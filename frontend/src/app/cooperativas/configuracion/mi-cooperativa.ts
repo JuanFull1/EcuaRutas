@@ -1,3 +1,6 @@
+import { MarcaCooperativaService } from '../../services/marca-cooperativa.service';
+import { textoLegible } from '../../services/colores-cooperativa';
+import { telefonoValidador } from '../../shared/validaciones/validaciones-ecuarutas';
 import {
   CommonModule
 } from '@angular/common';
@@ -49,8 +52,8 @@ interface RedesSocialesCooperativa {
 export class MiCooperativa
   implements OnInit, OnDestroy {
 
-  private readonly servicio =
-    inject(CooperativasService);
+  private readonly servicio = inject(CooperativasService);
+  private readonly marcaCooperativa = inject(MarcaCooperativaService);
 
   private readonly fb =
     inject(FormBuilder);
@@ -101,10 +104,8 @@ export class MiCooperativa
       ],
 
       ruc: [
-        {
-          value: '',
-          disabled: true
-        }
+        '',
+        [Validators.pattern(/^[0-9]{13}$/)]
       ],
 
       descripcion: [
@@ -117,7 +118,8 @@ export class MiCooperativa
       telefono: [
         '',
         [
-          Validators.maxLength(30)
+          Validators.maxLength(30),
+          telefonoValidador
         ]
       ],
 
@@ -195,9 +197,8 @@ export class MiCooperativa
 
         next: cooperativa => {
 
-          this.cooperativa.set(
-            cooperativa
-          );
+          this.cooperativa.set(cooperativa);
+          this.marcaCooperativa.actualizar(cooperativa);
 
           this.cargarFormulario(
             cooperativa
@@ -400,6 +401,7 @@ export class MiCooperativa
       .actualizarMiCooperativa({
 
         nombre,
+        ruc: this.textoOpcional(valores.ruc),
 
         descripcion:
           this.textoOpcional(
@@ -468,9 +470,8 @@ export class MiCooperativa
             false
           );
 
-          this.cooperativa.set(
-            cooperativa
-          );
+          this.cooperativa.set(cooperativa);
+          this.marcaCooperativa.actualizar(cooperativa);
 
           this.archivoLogo.set(
             null
@@ -538,6 +539,14 @@ export class MiCooperativa
       false
     );
 
+  }
+
+  textoPrimarioVista(): string {
+    return textoLegible(this.colorPrimarioVista());
+  }
+
+  textoSecundarioVista(): string {
+    return textoLegible(this.colorSecundarioVista());
   }
 
   colorPrimarioVista(): string {

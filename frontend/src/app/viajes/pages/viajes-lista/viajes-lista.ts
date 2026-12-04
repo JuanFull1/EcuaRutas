@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { mensajeError } from '../../../shared/http-error';
-import { Viaje } from '../../models/viaje.model';
+import { UsuarioBus, Viaje } from '../../models/viaje.model';
 import { ViajesApiService } from '../../services/viajes-api.service';
 import { AuthService } from '../../../services/auth.service';
 
@@ -24,11 +24,14 @@ export class ViajesLista implements OnInit {
   readonly error = signal('');
   readonly aviso = signal('');
   
+  readonly choferes = signal<UsuarioBus[]>([]);
+
   buses: any[] = [];
   filtro: any = { desde: null, hasta: null, estado: null, busId: null }; 
 
   ngOnInit(): void { 
     this.cargarBuses();
+    this.cargarChoferes();
     this.cargar(); 
   }
 
@@ -43,6 +46,23 @@ export class ViajesLista implements OnInit {
         this.cdr.detectChanges(); 
       }
     });
+  }
+
+  cargarChoferes(): void {
+    this.api.listarUsuariosBus().subscribe({
+      next: c => this.choferes.set(c),
+      error: e => this.error.set(mensajeError(e, 'No se pudieron cargar los chóferes.'))
+    });
+  }
+
+  asignarChofer(v: Viaje, usuarioBusId: number): void {
+    if (!usuarioBusId) return;
+    this.ejecutar(this.api.reasignarUsuarioBus(v.id, usuarioBusId), 'Chófer asignado.');
+  }
+
+  nombreChofer(id: number | null): string {
+    const chofer = this.choferes().find(c => c.id === id);
+    return chofer ? `${chofer.nombres} ${chofer.apellidos}` : '-';
   }
 
   cargar(): void {

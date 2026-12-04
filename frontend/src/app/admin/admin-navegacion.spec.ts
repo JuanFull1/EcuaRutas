@@ -231,7 +231,7 @@ describe('Integración de navegación administrativa', () => {
     { rol: 'COOPERATIVA', enlaces: ['/cooperativas/inicio', '/cooperativas/buses', '/viajes/hojas-ruta', '/viajes/lista'], textos: ['Plantillas', 'Rutas', 'Frecuencias'] },
     { rol: 'OFICINISTA', enlaces: ['/ventas/inicio', '/ventas/disponibilidad', '/ventas/gestion'], textos: ['Pagos', 'Comprobantes', 'Validación de pagos'] },
     { rol: 'CLIENTE', enlaces: ['/cliente/inicio', '/cliente/buscar-viajes', '/cliente/boletos', '/cliente/historial', '/cliente/notificaciones'], textos: [] },
-    { rol: 'BUS', enlaces: ['/personal-bus/inicio'], textos: ['Validar boletos', 'Viajes', 'Historial'] }
+    { rol: 'BUS', enlaces: ['/personal-bus/inicio', '/personal-bus/validar', '/personal-bus/viajes', '/personal-bus/historial'], textos: ['Validar boletos', 'Viajes', 'Historial'] }
   ] as const)('conserva enlaces y opciones del menú de $rol', async ({ rol, enlaces, textos }) => {
     iniciarSesion(rol);
     await harness.navigateByUrl(auth.obtenerRutaInicio(rol), Layout);

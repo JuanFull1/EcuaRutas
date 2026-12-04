@@ -24,6 +24,12 @@ public class ViajesController : ControllerBase
         => Ejecutar(async () =>
             Ok(await _service.ListarAsync(User.ObtenerCooperativaContexto(), desde, hasta, estado, busId, ct)));
 
+    [HttpGet("usuarios-bus")]
+    [Authorize(Roles = RolesEscritura)]
+    public Task<IActionResult> ListarUsuariosBus(CancellationToken ct)
+        => Ejecutar(async () =>
+            Ok(await _service.ListarUsuariosBusAsync(User.ObtenerCooperativaContexto(), ct)));
+
     [HttpGet("{id:long}")]
     public Task<IActionResult> Obtener(long id, CancellationToken ct)
         => Ejecutar(async () =>

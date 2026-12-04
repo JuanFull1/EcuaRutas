@@ -5,3 +5,36 @@
 .card-body {
   padding: 22px;
 }
+.ventas-marca {
+  border-left: 5px solid var(--coop-primario, #152F4D) !important;
+  background: color-mix(in srgb, var(--coop-secundario, #1769AA) 7%, white) !important;
+}
+.ventas-logo {
+  flex: 0 0 78px;
+  width: 78px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px solid var(--coop-primario, #152F4D);
+  border-radius: 16px;
+  background: white;
+  color: var(--coop-acento-legible, #1769AA);
+  font-size: 2rem;
+}
+.ventas-logo img { width: 100%; height: 100%; object-fit: contain; }
+.ventas-marca h1, .ventas-perfil { overflow-wrap: anywhere; }
+.ventas-perfil {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  background: color-mix(in srgb, var(--coop-primario, #152F4D) 8%, white);
+}
+.ventas-perfil > i { color: var(--coop-acento-legible, #1769AA); }
+@media (max-width: 575.98px) {
+  .ventas-logo { flex-basis: 60px; width: 60px; height: 60px; }
+  .ventas-perfil { align-items: flex-start; }
+}

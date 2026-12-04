@@ -13,6 +13,21 @@ using Microsoft.IdentityModel.Tokens;
 using EcuaRutas.Api.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
+// ECR-GEN-0001: mensajes de validacion claros para todos los formularios.
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errores = context.ModelState
+            .Where(k => k.Value is not null && k.Value.Errors.Count > 0)
+            .ToDictionary(
+                k => k.Key,
+                k => k.Value!.Errors.Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage)
+                    ? "Dato invalido." : e.ErrorMessage).ToArray());
+        var primero = errores.SelectMany(x => x.Value).FirstOrDefault() ?? "Revisa los datos ingresados.";
+        return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new { message = primero, errors = errores });
+    };
+});
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -32,6 +47,7 @@ builder.Services.AddScoped<ITarifaFrecuenciaService, TarifaFrecuenciaService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IUsuariosService, UsuariosService>();
+builder.Services.AddScoped<OficinistasCooperativaService>();
 builder.Services.AddScoped<ICooperativasService, CooperativasService>();
 
 // --- SERVICIOS DE VIAJES Y OPERACIÓN (TUS SERVICIOS) ---

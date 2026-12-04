@@ -1,3 +1,4 @@
+import { SeccionesFrecuencias } from '../../shared/secciones-frecuencias/secciones-frecuencias';
 import { Component, DestroyRef, ElementRef, computed, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, finalize } from 'rxjs';
@@ -16,7 +17,7 @@ import { RutaParadaService } from './ruta-parada.service';
 @Component({
   selector: 'app-paradas-lista',
   standalone: true,
-  imports: [ParadaFormulario, RouterLink],
+  imports: [ParadaFormulario, RouterLink, SeccionesFrecuencias],
   templateUrl: './paradas-lista.html',
   styleUrl: './paradas-lista.css'
 })
