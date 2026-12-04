@@ -731,6 +731,11 @@ public class CooperativasService
             );
         }
 
+        await ValidadorLogoCooperativa.ValidarAsync(
+            archivo,
+            extension
+        );
+
         var webRoot =
             Path.Combine(
                 _environment.ContentRootPath,
